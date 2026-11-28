@@ -5,6 +5,8 @@ import styled from "@emotion/styled";
 import { useNavigate } from "react-router-dom";
 
 import {
+  CONFIRM_POPUP_VARIANT,
+  ConfirmPopup,
   FooterButton,
   FormPageLayout,
   HiddenText,
@@ -26,8 +28,7 @@ export const AccountDeletePage = (): ReactElement => {
   const noticeTitleId = useId();
   const noticeBodyId = useId();
   const reasonRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  // 탈퇴 실패 안내 문구. 상시 마운트된 alert 라이브 리전에 주입한다.
-  const [submitError, setSubmitError] = useState("");
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const {
     selectedReason,
     selectReason,
@@ -39,22 +40,25 @@ export const AccountDeletePage = (): ReactElement => {
     submit,
   } = useAccountDelete();
 
-  const handleSubmit = async () => {
-    // 재시도 실패 시 같은 문구도 다시 낭독되도록 제출 시작 시점에 비운다.
-    setSubmitError("");
-
-    const isSucceeded = await submit();
-
-    if (isSucceeded) {
-      // 라우트 어나운서(App.tsx)가 srAnnouncement를 이동 후 낭독한다.
-      navigate(APP_PATH.INTRO, {
-        replace: true,
-        state: { srAnnouncement: "회원 탈퇴가 완료됐어요." },
-      });
+  const handleCancelConfirm = () => {
+    if (isSubmitting) {
       return;
     }
 
-    setSubmitError("탈퇴 처리에 실패했어요. 다시 시도해주세요.");
+    setIsConfirmOpen(false);
+  };
+
+  const handleConfirmSubmit = async () => {
+    const isSucceeded = await submit();
+
+    if (isSucceeded) {
+      window.alert("탈퇴되었습니다.");
+      navigate(APP_PATH.INTRO, { replace: true });
+      return;
+    }
+
+    setIsConfirmOpen(false);
+    window.alert("탈퇴 처리에 실패했어요. 다시 시도해주세요.");
   };
 
   // APG 라디오 그룹 패턴: 방향키로 이전/다음 사유로 포커스를 옮기면서 그 사유를 선택한다.
@@ -107,10 +111,6 @@ export const AccountDeletePage = (): ReactElement => {
             ? "기타 사유 입력란이 표시됐어요. 사유 입력 후 탈퇴하기 버튼을 누를 수 있어요."
             : ""}
         </HiddenText>
-        <HiddenText role="status">
-          {isSubmitting ? "탈퇴 처리 중이에요." : ""}
-        </HiddenText>
-        <HiddenText role="alert">{submitError}</HiddenText>
 
         <Content>
           <ReasonList aria-label="탈퇴 사유" role="radiogroup">
@@ -186,17 +186,28 @@ export const AccountDeletePage = (): ReactElement => {
         <FooterButton>
           {/* 화면 탐색으로 버튼에 바로 도달해도 경고문이 함께 낭독되도록 연결한다. */}
           <FooterButton.Button
-            aria-busy={isSubmitting}
             aria-describedby={`${noticeTitleId} ${noticeBodyId}`}
             disabled={!canSubmit}
             fullWidth
             size="l"
-            onClick={handleSubmit}
+            onClick={() => setIsConfirmOpen(true)}
           >
             탈퇴하기
           </FooterButton.Button>
         </FooterButton>
       </FormPageLayout>
+
+      <ConfirmPopup
+        cancelDisabled={isSubmitting}
+        cancelText="아니요"
+        confirmLoading={isSubmitting}
+        confirmText="탈퇴하기"
+        open={isConfirmOpen}
+        title="정말 탈퇴할까요?"
+        variant={CONFIRM_POPUP_VARIANT.DANGER}
+        onCancel={handleCancelConfirm}
+        onConfirm={handleConfirmSubmit}
+      />
     </PageLayout>
   );
 };
