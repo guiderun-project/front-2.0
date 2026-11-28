@@ -177,36 +177,33 @@ export const ManagementMenuSheet = ({
       <BottomSheet ariaLabel="이벤트 관리 메뉴" open={open} onClose={onClose}>
         <ManagementMenuList>
           {organizerGroupAction ? (
-            <>
-              <ManagementMenuItem
-                aria-label={`${organizerGroupAction.label}, 현재 ${organizerGroupAction.currentValueLabel}`}
-                disabled={isManagementMutating}
-                type="button"
-                onClick={handleOrganizerGroupChange}
-              >
+            <ManagementMenuItem
+              aria-label={`${organizerGroupAction.label}, 현재 ${organizerGroupAction.currentValueLabel}`}
+              disabled={isManagementMutating}
+              type="button"
+              onClick={handleOrganizerGroupChange}
+            >
+              <Icon
+                aria-hidden={true}
+                color="icon.secondary"
+                icon="shuffle-lined"
+                size={20}
+              />
+              <ManagementMenuLabel color="text.primary" font="body-m-m">
+                {organizerGroupAction.label}
+              </ManagementMenuLabel>
+              <ManagementMenuValue aria-hidden={true}>
+                <Text color="text.tertiary" font="body-s-m">
+                  {organizerGroupAction.currentValueLabel}
+                </Text>
                 <Icon
                   aria-hidden={true}
                   color="icon.secondary"
-                  icon="shuffle-lined"
-                  size={20}
+                  icon="chevron-right-lined"
+                  size={16}
                 />
-                <ManagementMenuLabel color="text.primary" font="body-m-m">
-                  {organizerGroupAction.label}
-                </ManagementMenuLabel>
-                <ManagementMenuValue aria-hidden={true}>
-                  <Text color="text.tertiary" font="body-s-m">
-                    {organizerGroupAction.currentValueLabel}
-                  </Text>
-                  <Icon
-                    aria-hidden={true}
-                    color="icon.secondary"
-                    icon="chevron-right-lined"
-                    size={16}
-                  />
-                </ManagementMenuValue>
-              </ManagementMenuItem>
-              <ManagementMenuDivider aria-hidden={true} />
-            </>
+              </ManagementMenuValue>
+            </ManagementMenuItem>
           ) : null}
           {shouldShowMatchingAction ? (
             <ManagementMenuItem
@@ -342,12 +339,6 @@ const ManagementMenuValue = styled.span(({ theme }) => ({
   flex: '0 0 auto',
   alignItems: 'center',
   gap: theme.spacing.xs,
-}));
-
-const ManagementMenuDivider = styled.div(({ theme }) => ({
-  height: theme.spacing.md,
-  marginBlock: theme.spacing.s,
-  background: theme.color.border.subtle,
 }));
 
 const ManagementMenuItem = styled.button(({ theme }) => ({
