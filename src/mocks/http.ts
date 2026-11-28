@@ -1,6 +1,7 @@
 import { HttpResponse } from 'msw';
 
 import { baseURL } from '@/api/core/client';
+import type { FieldErrorType } from '@/api/types/error';
 
 const MOCK_REFRESH_SESSION_STORAGE_KEY = 'guiderun.mockRefreshSession';
 
@@ -50,6 +51,18 @@ export const badRequest = (message = 'Bad mock request') => {
 
 export const conflict = (message = 'Mock resource conflict') => {
   return HttpResponse.json({ errorCode: 'CONFLICT', message }, { status: 409 });
+};
+
+export const apiError = (
+  status: number,
+  errorCode: string,
+  message: string,
+  fieldErrors?: FieldErrorType[],
+) => {
+  return HttpResponse.json(
+    { errorCode, message, ...(fieldErrors ? { fieldErrors } : {}) },
+    { status },
+  );
 };
 
 export const getSearchNumber = (

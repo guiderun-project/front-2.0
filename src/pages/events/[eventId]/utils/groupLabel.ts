@@ -45,6 +45,19 @@ export const getEventGroupDisplayLabel = (
   return `${group}그룹`;
 };
 
+export type EventGroupNoun = '코스' | '그룹' | '팀';
+
+export const getEventGroupNoun = ({
+  eventCategory,
+  eventType,
+}: EventGroupLabelContext): EventGroupNoun => {
+  if (eventType === EVENT_TYPES.COMPETITION) {
+    return '코스';
+  }
+
+  return eventCategory === EVENT_CATEGORIES.GROUP ? '그룹' : '팀';
+};
+
 export const getEventPrimaryGroupLabel = ({
   eventCategory,
   eventType,

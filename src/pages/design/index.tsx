@@ -818,6 +818,18 @@ const RECRUITMENT_STATUS_OPTIONS: SelectOptions<RecruitmentStatus> = [
   { value: "closed", label: "모집마감" },
 ];
 
+type CourseType = "half" | "ten";
+
+const COURSE_BADGE_OPTIONS: SelectOptions<CourseType> = [
+  {
+    value: "half",
+    label: "하프 코스",
+    badge: "현재",
+    srLabel: "하프 코스, 현재 코스",
+  },
+  { value: "ten", label: "10km 코스" },
+];
+
 type FilterSort = "recent" | "deadline" | "popular";
 
 const FILTER_SORT_OPTIONS: SelectOptions<FilterSort> = [
@@ -864,6 +876,37 @@ const operationOptions: SelectOptions<OperationType> = [
   options={operationOptions}
   onChange={setTrainingType}
 />`,
+  },
+  {
+    label: "Option badge",
+    code: `const courseOptions: SelectOptions<CourseType> = [
+  {
+    value: 'half',
+    label: '하프 코스',
+    badge: '현재',
+    srLabel: '하프 코스, 현재 코스',
+  },
+  { value: 'ten', label: '10km 코스' },
+];
+
+<Select
+  confirmable
+  label="참가 코스"
+  placeholder="참가 코스"
+  sheetTitle="참가 코스"
+  value={course}
+  options={courseOptions}
+  onChange={setCourse}
+/>
+
+<BottomSheet open={open} topBarTitle="코스 변경" footer={footer} onClose={close}>
+  <SelectCheckList
+    ariaLabel="코스 옵션"
+    options={courseOptions}
+    value={course}
+    onChange={setCourse}
+  />
+</BottomSheet>`,
   },
   {
     label: "Custom trigger",
@@ -1171,6 +1214,7 @@ export const DesignPage = () => {
   const [trainingType, setTrainingType] = useState<OperationType>();
   const [recruitmentStatus, setRecruitmentStatus] =
     useState<RecruitmentStatus>("open");
+  const [badgeCourse, setBadgeCourse] = useState<CourseType>("half");
   const [lineFilterSort, setLineFilterSort] = useState<FilterSort>("recent");
   const [solidFilterSort, setSolidFilterSort] = useState<FilterSort>("recent");
   const [cycleFilterSort, setCycleFilterSort] =
@@ -1562,7 +1606,7 @@ export const DesignPage = () => {
             Select
           </Text>
           <Text color="text.tertiary" font="detail-m-r">
-            Field trigger, custom trigger, confirm, immediate
+            Field trigger, custom trigger, confirm, immediate, option badge
           </Text>
         </SectionTitle>
         <SelectSampleGrid>
@@ -1635,6 +1679,20 @@ export const DesignPage = () => {
                 </StatusChip>
               )}
               onChange={setRecruitmentStatus}
+            />
+          </SelectSampleItem>
+          <SelectSampleItem>
+            <Text color="text.secondary" font="detail-m-r">
+              Option badge
+            </Text>
+            <Select
+              confirmable
+              label="참가 코스"
+              options={COURSE_BADGE_OPTIONS}
+              placeholder="참가 코스"
+              sheetTitle="참가 코스"
+              value={badgeCourse}
+              onChange={setBadgeCourse}
             />
           </SelectSampleItem>
         </SelectSampleGrid>

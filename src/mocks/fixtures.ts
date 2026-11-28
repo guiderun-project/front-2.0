@@ -1423,6 +1423,67 @@ export const getCanceledForms = (eventId: number) => {
   return getEventForms(eventId).filter((form) => form.status === 'CANCELED');
 };
 
+const GROUP_TRAINING_ORGANIZER_FALLBACK_GROUP: RunningGroup = 'B';
+
+type MockEventKind = Pick<MockEvent, 'eventType' | 'eventCategory'>;
+
+const isGroupTrainingEvent = (event: MockEventKind) => {
+  return event.eventType === 'TRAINING' && event.eventCategory === 'GROUP';
+};
+
+export const isSelectableEventGroup = (
+  event: MockEventKind,
+  group: string,
+): group is RunningGroup => {
+  if (isGroupTrainingEvent(event)) {
+    return group === 'A' || group === 'B';
+  }
+
+  return visibleRunningGroups.some((visibleGroup) => visibleGroup === group);
+};
+
+const getOrganizerDefaultGroup = (
+  event: MockEventKind,
+  organizer: MockUser,
+): RunningGroup => {
+  if (
+    isGroupTrainingEvent(event) &&
+    !isSelectableEventGroup(event, organizer.recordDegree)
+  ) {
+    return GROUP_TRAINING_ORGANIZER_FALLBACK_GROUP;
+  }
+
+  return organizer.recordDegree;
+};
+
+export const registerOrganizerForm = (event: MockEvent) => {
+  const organizer = findUser(event.organizerId);
+  const hasOrganizerForm = mockDb.forms.some(
+    (form) =>
+      form.eventId === event.eventId && form.userId === event.organizerId,
+  );
+
+  if (!organizer || hasOrganizerForm) {
+    return;
+  }
+
+  mockDb.forms.push({
+    requestId: Math.max(0, ...mockDb.forms.map((form) => form.requestId)) + 1,
+    eventId: event.eventId,
+    userId: organizer.userId,
+    status: 'APPLIED',
+    canceledAt: null,
+    group: getOrganizerDefaultGroup(event, organizer),
+    partner: null,
+    detail: null,
+    competitionInfo: null,
+    additionalAnswers: [],
+    attended: false,
+  });
+};
+
+mockDb.events.forEach(registerOrganizerForm);
+
 export const getFormUser = (form: MockEventForm) => {
   const user = findUser(form.userId);
 
@@ -1637,6 +1698,7 @@ export const toEventDetail = (event: MockEvent): EventDetailResponse => {
     viewer: {
       isApplied: Boolean(appliedForm),
       isOrganizer: event.organizerId === currentUser.userId,
+      applyGroup: appliedForm?.group ?? null,
     },
   };
 };
