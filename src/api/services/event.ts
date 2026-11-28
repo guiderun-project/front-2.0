@@ -9,6 +9,8 @@ import type {
   EventDetailResponse,
   EventListGetRequest,
   EventListGetResponse,
+  EventOrganizerGroupPatchInput,
+  EventOrganizerGroupPatchResponse,
   EventRunningDistancePatchRequest,
   EventRunningDistancePatchResponse,
   EventRunningDistancePath,
@@ -159,6 +161,17 @@ class EventApi {
     return handleApiRequest(async () => {
       const response = await privateApi.patch<string>(
         `/event/close/${eventId}`,
+      );
+
+      return response.data;
+    });
+  };
+
+  organizerGroupPatch = async ({ eventId, body }: EventOrganizerGroupPatchInput) => {
+    return handleApiRequest(async () => {
+      const response = await privateApi.patch<EventOrganizerGroupPatchResponse>(
+        `/event/${eventId}/organizer/group`,
+        body,
       );
 
       return response.data;

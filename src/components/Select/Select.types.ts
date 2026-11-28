@@ -10,10 +10,18 @@ export type SelectOption<TValue extends string = string> = Readonly<{
    */
   srLabel?: string;
   description?: string;
+  badge?: string;
   disabled?: boolean;
 }>;
 
 export type SelectOptions<TValue extends string = string> = readonly SelectOption<TValue>[];
+
+export type SelectCheckListProps<TValue extends string = string> = {
+  options: SelectOptions<TValue>;
+  value?: TValue;
+  ariaLabel?: string;
+  onChange: (value: TValue) => void;
+};
 
 export type SelectRenderTriggerArgs<TValue extends string = string> = {
   open: () => void;

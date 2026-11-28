@@ -43,7 +43,10 @@ export const useEventCreateMutation = ({
       // 제목 대신 낭독하도록 srAnnouncement 를 함께 전달한다.
       navigate(APP_PATH.EVENT_DETAIL(response.eventId), {
         replace: true,
-        state: { srAnnouncement: '모임을 만들었어요. 모임 상세 페이지로 이동했어요.' },
+        state: {
+          srAnnouncement: '모임을 만들었어요. 모임 상세 페이지로 이동했어요.',
+          showOrganizerGroupNotice: true,
+        },
       });
     },
     onError: (error) => {
