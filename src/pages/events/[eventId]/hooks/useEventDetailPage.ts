@@ -1,25 +1,40 @@
-import { useState, type Key } from 'react';
+import { useEffect, useRef, useState, type Key } from 'react';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   useLocation,
   useNavigate,
+  useNavigationType,
   useSearchParams,
 } from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/api/core';
 import { userQueryKeys } from '@/api/queryKeys';
 import { api } from '@/api/services';
-import type { UserPermissionGetResponse } from '@/api/types';
+import type {
+  EventDetailResponse,
+  UserInfoGetResponse,
+  UserPermissionGetResponse,
+} from '@/api/types';
 import { useToast } from '@/components';
 import { USER_ROLES } from '@/constants/roles';
 import { useAuth } from '@/contexts';
 import { APP_PATH } from '@/router/path';
 
+import type { OrganizerGroupMenuAction } from '../components/ManagementMenuSheet';
 import { useEventDetailRoute } from '../EventDetailRouteContext';
 import type { EventDetailTab } from '../types';
-import { copyTextToClipboard, isApprovedUser, isEventDetailTab } from '../utils';
 import {
+  copyTextToClipboard,
+  getEventGroupDisplayLabel,
+  getEventGroupNoun,
+  getEventGroupOptions,
+  isApprovedUser,
+  isEventDetailTab,
+  type EventGroupNoun,
+} from '../utils';
+import {
+  canChangeOrganizerGroup,
   canManageEventOperations,
   canManageEventPost,
   isEventOrganizer,
@@ -30,6 +45,39 @@ const EVENT_DETAIL_SECTION_TO_TAB: Record<string, EventDetailTab> = {
   applicants: 'applicants',
   detail: 'detail',
   matching: 'matching',
+};
+
+const ORGANIZER_GROUP_NOTICE_MESSAGES: Partial<
+  Record<EventGroupNoun, (groupLabel: string) => string>
+> = {
+  코스: (groupLabel) =>
+    `참가 코스가 ${groupLabel}로 설정됐어요. 더보기에서 바꿀 수 있어요.`,
+  그룹: (groupLabel) =>
+    `참가 그룹이 ${groupLabel}으로 설정됐어요. 더보기에서 바꿀 수 있어요.`,
+};
+
+const hasOrganizerGroupNoticeRequest = (state: unknown): boolean =>
+  state !== null &&
+  typeof state === 'object' &&
+  'showOrganizerGroupNotice' in state &&
+  state.showOrganizerGroupNotice === true;
+
+const getOrganizerGroupNoticeMessage = (
+  event: EventDetailResponse,
+  user: UserInfoGetResponse | null,
+): string | null => {
+  const applyGroup = event.viewer?.applyGroup;
+  const buildMessage = ORGANIZER_GROUP_NOTICE_MESSAGES[getEventGroupNoun(event)];
+
+  if (!user || !applyGroup || !buildMessage || !canChangeOrganizerGroup(event)) {
+    return null;
+  }
+
+  const groupOption = getEventGroupOptions(event, user.type).find(
+    (option) => option.value === applyGroup,
+  );
+
+  return groupOption ? buildMessage(groupOption.label) : null;
 };
 
 const getEventDetailTabFromSection = (
@@ -45,6 +93,7 @@ const getEventDetailTabFromSection = (
 export const useEventDetailPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { isAuthenticated, user } = useAuth();
@@ -55,6 +104,9 @@ export const useEventDetailPage = () => {
   const [isManagementSheetOpen, setIsManagementSheetOpen] = useState(false);
   const [isTrainingSafetySheetOpen, setIsTrainingSafetySheetOpen] =
     useState(false);
+  const [isOrganizerGroupSheetOpen, setIsOrganizerGroupSheetOpen] =
+    useState(false);
+  const organizerGroupNoticeKeyRef = useRef<string | null>(null);
   const canAccessProtectedTabs = isApprovedUser(user);
   const userPermissionQueryKey = user
     ? userQueryKeys.permission(user.userId)
@@ -72,6 +124,37 @@ export const useEventDetailPage = () => {
     event.recruitStatus !== 'RECRUIT_UPCOMING';
   const canOpenManagementSheet =
     canManagePost || canExtractAttendanceList || canShowOperationActionsInMenu;
+  const organizerApplyGroup = event.viewer?.applyGroup ?? null;
+  const organizerGroupAction: OrganizerGroupMenuAction | undefined =
+    canChangeOrganizerGroup(event)
+      ? {
+          label: `${getEventGroupNoun(event)} 변경하기`,
+          currentValueLabel: organizerApplyGroup
+            ? getEventGroupDisplayLabel(event, organizerApplyGroup)
+            : '선택 안 함',
+          onSelect: () => {
+            setIsOrganizerGroupSheetOpen(true);
+          },
+        }
+      : undefined;
+
+  useEffect(() => {
+    if (
+      navigationType === 'POP' ||
+      !hasOrganizerGroupNoticeRequest(location.state) ||
+      organizerGroupNoticeKeyRef.current === location.key
+    ) {
+      return;
+    }
+
+    organizerGroupNoticeKeyRef.current = location.key;
+
+    const message = getOrganizerGroupNoticeMessage(event, user);
+
+    if (message) {
+      showToast({ type: 'success', icon: 'check-lined', content: message });
+    }
+  }, [event, location.key, location.state, navigationType, showToast, user]);
 
   const openRestrictedSheet = () => {
     setIsRestrictedSheetOpen(true);
@@ -87,6 +170,10 @@ export const useEventDetailPage = () => {
 
   const closeManagementSheet = () => {
     setIsManagementSheetOpen(false);
+  };
+
+  const closeOrganizerGroupSheet = () => {
+    setIsOrganizerGroupSheetOpen(false);
   };
 
   const checkTrainingSafetyPermissionMutation = useMutation({
@@ -236,6 +323,7 @@ export const useEventDetailPage = () => {
     canManagePost,
     canOpenManagementSheet,
     closeManagementSheet,
+    closeOrganizerGroupSheet,
     closeRestrictedSheet,
     closeTrainingSafetySheet,
     event,
@@ -252,6 +340,7 @@ export const useEventDetailPage = () => {
     isAuthenticated,
     isOrganizer,
     isManagementSheetOpen,
+    isOrganizerGroupSheetOpen,
     isRestrictedSheetOpen,
     isTrainingSafetyAgreementPending:
       trainingSafetyPermissionMutation.isPending,
@@ -259,6 +348,9 @@ export const useEventDetailPage = () => {
     isValidEventId,
     openManagementSheet,
     openRestrictedSheet,
+    organizerApplyGroup,
+    organizerGroupAction,
     shouldShowOperationActionsInMenu: canShowOperationActionsInMenu,
+    viewerUserType: user?.type ?? null,
   };
 };

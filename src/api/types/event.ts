@@ -6,6 +6,7 @@ import type {
   Pagination,
   RecruitStatus,
   RecruitStatusFilter,
+  RunningGroup,
   UserType,
 } from './common';
 
@@ -100,6 +101,7 @@ export type EventDetailResponse = {
   viewer: {
     isApplied: boolean;
     isOrganizer: boolean;
+    applyGroup: RunningGroup | null;
   } | null;
 };
 
@@ -159,6 +161,21 @@ export type EventUpdateRequest = Omit<
 export type EventUpdateResponse = EventCreateResponse;
 export type EventDeletePath = EventDetailPath;
 export type EventClosePath = EventDetailPath;
+
+export type EventOrganizerGroupPath = EventDetailPath;
+
+export type EventOrganizerGroupPatchRequest = {
+  group: RunningGroup;
+};
+
+export type EventOrganizerGroupPatchInput = EventOrganizerGroupPath & {
+  body: EventOrganizerGroupPatchRequest;
+};
+
+export type EventOrganizerGroupPatchResponse = {
+  eventId: number;
+  group: RunningGroup;
+};
 
 export type MissingRunningDistanceGetResponse = {
   items: Array<{

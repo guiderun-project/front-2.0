@@ -21,7 +21,7 @@ import type {
   EventListGetResponse,
   EventUpdateRequest,
 } from '@/api/types/event';
-import type { MatchingPartner, MatchingUser } from '@/api/types/matching';
+import type { MatchingStatusUser } from '@/api/types/matching';
 import type { RoleEnum } from '@/api/types/common';
 
 export type MockUser = {
@@ -1423,6 +1423,67 @@ export const getCanceledForms = (eventId: number) => {
   return getEventForms(eventId).filter((form) => form.status === 'CANCELED');
 };
 
+const GROUP_TRAINING_ORGANIZER_FALLBACK_GROUP: RunningGroup = 'B';
+
+type MockEventKind = Pick<MockEvent, 'eventType' | 'eventCategory'>;
+
+const isGroupTrainingEvent = (event: MockEventKind) => {
+  return event.eventType === 'TRAINING' && event.eventCategory === 'GROUP';
+};
+
+export const isSelectableEventGroup = (
+  event: MockEventKind,
+  group: string,
+): group is RunningGroup => {
+  if (isGroupTrainingEvent(event)) {
+    return group === 'A' || group === 'B';
+  }
+
+  return visibleRunningGroups.some((visibleGroup) => visibleGroup === group);
+};
+
+const getOrganizerDefaultGroup = (
+  event: MockEventKind,
+  organizer: MockUser,
+): RunningGroup => {
+  if (
+    isGroupTrainingEvent(event) &&
+    !isSelectableEventGroup(event, organizer.recordDegree)
+  ) {
+    return GROUP_TRAINING_ORGANIZER_FALLBACK_GROUP;
+  }
+
+  return organizer.recordDegree;
+};
+
+export const registerOrganizerForm = (event: MockEvent) => {
+  const organizer = findUser(event.organizerId);
+  const hasOrganizerForm = mockDb.forms.some(
+    (form) =>
+      form.eventId === event.eventId && form.userId === event.organizerId,
+  );
+
+  if (!organizer || hasOrganizerForm) {
+    return;
+  }
+
+  mockDb.forms.push({
+    requestId: Math.max(0, ...mockDb.forms.map((form) => form.requestId)) + 1,
+    eventId: event.eventId,
+    userId: organizer.userId,
+    status: 'APPLIED',
+    canceledAt: null,
+    group: getOrganizerDefaultGroup(event, organizer),
+    partner: null,
+    detail: null,
+    competitionInfo: null,
+    additionalAnswers: [],
+    attended: false,
+  });
+};
+
+mockDb.events.forEach(registerOrganizerForm);
+
 export const getFormUser = (form: MockEventForm) => {
   const user = findUser(form.userId);
 
@@ -1433,7 +1494,7 @@ export const getFormUser = (form: MockEventForm) => {
   return user;
 };
 
-export const toMatchingUser = (form: MockEventForm): MatchingUser => {
+export const toMatchingUser = (form: MockEventForm): MatchingStatusUser => {
   const user = getFormUser(form);
 
   return {
@@ -1441,14 +1502,6 @@ export const toMatchingUser = (form: MockEventForm): MatchingUser => {
     name: user.name,
     type: user.type,
     applyGroup: form.group,
-  };
-};
-
-export const toMatchingPartner = (form: MockEventForm): MatchingPartner => {
-  const user = getFormUser(form);
-
-  return {
-    ...toMatchingUser(form),
     defaultGroup: user.recordDegree,
   };
 };
@@ -1645,6 +1698,7 @@ export const toEventDetail = (event: MockEvent): EventDetailResponse => {
     viewer: {
       isApplied: Boolean(appliedForm),
       isOrganizer: event.organizerId === currentUser.userId,
+      applyGroup: appliedForm?.group ?? null,
     },
   };
 };
