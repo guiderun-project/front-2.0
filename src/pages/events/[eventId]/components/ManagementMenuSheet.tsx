@@ -23,6 +23,12 @@ import {
 
 const MAX_TIMEOUT_DELAY_MS = 2_147_483_647;
 
+export type OrganizerGroupMenuAction = {
+  label: string;
+  currentValueLabel: string;
+  onSelect: () => void;
+};
+
 type ManagementMenuSheetProps = {
   canExtractAttendanceList: boolean;
   canManagePost: boolean;
@@ -30,6 +36,7 @@ type ManagementMenuSheetProps = {
   eventId: number;
   eventName: string;
   open: boolean;
+  organizerGroupAction?: OrganizerGroupMenuAction;
   recruitStatus: RecruitStatus;
   showOperationActions: boolean;
   onClose: () => void;
@@ -43,6 +50,7 @@ export const ManagementMenuSheet = ({
   eventName,
   onClose,
   open,
+  organizerGroupAction,
   recruitStatus,
   showOperationActions,
 }: ManagementMenuSheetProps): ReactElement => {
@@ -118,6 +126,11 @@ export const ManagementMenuSheet = ({
     };
   }, [currentTime, eventDate]);
 
+  const handleOrganizerGroupChange = () => {
+    onClose();
+    organizerGroupAction?.onSelect();
+  };
+
   const handleEdit = () => {
     onClose();
     navigate(APP_PATH.EVENT_EDIT(eventId));
@@ -163,6 +176,35 @@ export const ManagementMenuSheet = ({
       <HiddenText role="status">{announcedMessage}</HiddenText>
       <BottomSheet ariaLabel="이벤트 관리 메뉴" open={open} onClose={onClose}>
         <ManagementMenuList>
+          {organizerGroupAction ? (
+            <ManagementMenuItem
+              aria-label={`${organizerGroupAction.label}, 현재 ${organizerGroupAction.currentValueLabel}`}
+              disabled={isManagementMutating}
+              type="button"
+              onClick={handleOrganizerGroupChange}
+            >
+              <Icon
+                aria-hidden={true}
+                color="icon.secondary"
+                icon="shuffle-lined"
+                size={20}
+              />
+              <ManagementMenuLabel color="text.primary" font="body-m-m">
+                {organizerGroupAction.label}
+              </ManagementMenuLabel>
+              <ManagementMenuValue aria-hidden={true}>
+                <Text color="text.tertiary" font="body-s-m">
+                  {organizerGroupAction.currentValueLabel}
+                </Text>
+                <Icon
+                  aria-hidden={true}
+                  color="icon.secondary"
+                  icon="chevron-right-lined"
+                  size={16}
+                />
+              </ManagementMenuValue>
+            </ManagementMenuItem>
+          ) : null}
           {shouldShowMatchingAction ? (
             <ManagementMenuItem
               disabled={isManagementMutating}
@@ -286,6 +328,18 @@ const ManagementMenuList = styled.div({
   flexDirection: 'column',
   width: '100%',
 });
+
+const ManagementMenuLabel = styled(Text)({
+  flex: '1 1 auto',
+  minWidth: 0,
+});
+
+const ManagementMenuValue = styled.span(({ theme }) => ({
+  display: 'inline-flex',
+  flex: '0 0 auto',
+  alignItems: 'center',
+  gap: theme.spacing.xs,
+}));
 
 const ManagementMenuItem = styled.button(({ theme }) => ({
   display: 'flex',

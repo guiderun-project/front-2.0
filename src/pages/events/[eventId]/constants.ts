@@ -1,4 +1,10 @@
-import type { RunningGroup } from '@/api/types';
+import type { RunningGroup, UserType } from '@/api/types';
+import type { SelectOptions } from '@/components';
+import {
+  RUNNER_TYPE_LABELS,
+  TRAINING_RECORD_LABELS,
+  TRAINING_RECORD_SR_LABELS,
+} from '@/constants';
 
 export const EVENT_DETAIL_TABS = [
   { id: 'detail', label: '상세 내용' },
@@ -42,3 +48,28 @@ export const COMPETITION_COURSE_OPTIONS = EVENT_VISIBLE_RUNNING_GROUPS.map(
     label: COMPETITION_COURSE_LABELS[value],
   }),
 );
+
+export const GROUP_TRAINING_OPTIONS = [
+  {
+    value: 'A',
+    label: GROUP_TRAINING_LABELS.A,
+    description: '풀 마라톤 대비 마일리지 누적 중심',
+  },
+  {
+    value: 'B',
+    label: GROUP_TRAINING_LABELS.B,
+    description: '기초, 보강 중심 훈련',
+  },
+] as const satisfies SelectOptions<GroupTrainingRunningGroup>;
+
+export const createGeneralTrainingOptions = (
+  userType: UserType,
+): SelectOptions<EventVisibleRunningGroup> => {
+  return EVENT_VISIBLE_RUNNING_GROUPS.map((value) => ({
+    value,
+    label: `${RUNNER_TYPE_LABELS[userType]} ${value} (${TRAINING_RECORD_LABELS[userType][value]})`,
+    // 시각 라벨의 물결표 구간(~50분 등)은 스크린리더가 '이하/이상' 의미를
+    // 살리지 못하므로 범위를 풀어 쓴 문장형 라벨로 낭독한다.
+    srLabel: `${RUNNER_TYPE_LABELS[userType]} ${value}, 10km ${TRAINING_RECORD_SR_LABELS[userType][value]}`,
+  }));
+};

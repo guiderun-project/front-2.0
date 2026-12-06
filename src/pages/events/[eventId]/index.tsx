@@ -15,6 +15,7 @@ import { EventDetailCta } from "./components/EventDetailCta";
 import { EventHero } from "./components/EventHero";
 import { ManagementMenuSheet } from "./components/ManagementMenuSheet";
 import { MatchingPanel } from "./components/MatchingPanel";
+import { OrganizerGroupSheet } from "./components/OrganizerGroupSheet";
 import { PageState } from "./components/PanelState";
 import { RestrictedAccessSheet } from "./components/RestrictedAccessSheet";
 import { TrainingSafetyPermissionSheet } from "./components/TrainingSafetyPermissionSheet";
@@ -34,6 +35,7 @@ export const EventDetailPage = (): ReactElement => {
     canManagePost,
     canOpenManagementSheet,
     closeManagementSheet,
+    closeOrganizerGroupSheet,
     closeRestrictedSheet,
     closeTrainingSafetySheet,
     event,
@@ -50,13 +52,17 @@ export const EventDetailPage = (): ReactElement => {
     isAuthenticated,
     isOrganizer,
     isManagementSheetOpen,
+    isOrganizerGroupSheetOpen,
     isRestrictedSheetOpen,
     isTrainingSafetyAgreementPending,
     isTrainingSafetySheetOpen,
     isValidEventId,
     openManagementSheet,
     openRestrictedSheet,
+    organizerApplyGroup,
+    organizerGroupAction,
     shouldShowOperationActionsInMenu,
+    viewerUserType,
   } = useEventDetailPage();
   const trackedEventDetailIdRef = useRef<number | null>(null);
 
@@ -227,10 +233,22 @@ export const EventDetailPage = (): ReactElement => {
         eventId={eventId}
         eventName={event.name}
         open={isManagementSheetOpen}
+        organizerGroupAction={organizerGroupAction}
         recruitStatus={event.recruitStatus}
         showOperationActions={shouldShowOperationActionsInMenu}
         onClose={closeManagementSheet}
       />
+      {organizerGroupAction && viewerUserType ? (
+        <OrganizerGroupSheet
+          currentGroup={organizerApplyGroup}
+          eventCategory={event.eventCategory}
+          eventId={eventId}
+          eventType={event.eventType}
+          open={isOrganizerGroupSheetOpen}
+          userType={viewerUserType}
+          onClose={closeOrganizerGroupSheet}
+        />
+      ) : null}
       <TrainingSafetyPermissionSheet
         isSubmitting={isTrainingSafetyAgreementPending}
         open={isTrainingSafetySheetOpen}

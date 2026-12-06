@@ -20,18 +20,15 @@ import {
   Select,
   Text,
   Textarea,
-  type SelectOptions,
 } from "@/components";
 
 import { AdditionalSelectQuestion } from "./components/AdditionalSelectQuestion";
 import { AdditionalTextQuestion } from "./components/AdditionalTextQuestion";
+import { getEventGroupOptions } from "../utils";
 import {
-  COMPETITION_COURSE_OPTIONS,
-  createGeneralTrainingOptions,
   EVENT_APPLY_DETAIL_MAX_LENGTH,
   EVENT_TYPE_LABELS,
   getPrimarySelectLabel,
-  GROUP_TRAINING_OPTIONS,
   type EventApplyGroupValue,
 } from "./constants";
 import { focusFirstHeading } from "./focusFirstHeading";
@@ -71,8 +68,8 @@ export const EventApplyForm = ({
     event.eventCategory,
   );
   const primarySelectOptions = useMemo(
-    () => createPrimarySelectOptions(event, user),
-    [event, user],
+    () => getEventGroupOptions(event, user.type),
+    [event, user.type],
   );
   const [invalidFocusRequest, setInvalidFocusRequest] = useState<{
     id: number;
@@ -338,21 +335,6 @@ export const EventApplyForm = ({
       </FormPageLayout>
     </PageLayout>
   );
-};
-
-const createPrimarySelectOptions = (
-  event: EventDetailResponse,
-  user: UserInfoGetResponse,
-): SelectOptions<EventApplyGroupValue> => {
-  if (event.eventType === "COMPETITION") {
-    return COMPETITION_COURSE_OPTIONS;
-  }
-
-  if (event.eventCategory === "GROUP") {
-    return GROUP_TRAINING_OPTIONS;
-  }
-
-  return createGeneralTrainingOptions(user.type);
 };
 
 const DescriptionRow = styled.span(({ theme }) => ({

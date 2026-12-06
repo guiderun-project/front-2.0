@@ -9,6 +9,7 @@ import type {
   AdditionalQuestion,
   EventCreateRequest,
   EventListGetRequest,
+  EventOrganizerGroupPatchRequest,
   EventRunningDistancePatchRequest,
   EventSearchGetRequest,
   EventUpdateRequest,
@@ -18,13 +19,16 @@ import {
   createPage,
   findEvent,
   getCurrentUser,
+  isSelectableEventGroup,
   type MockEvent,
   mockDb,
+  registerOrganizerForm,
   toEventDetail,
   toEventListItem,
   updateEventFromRequest,
 } from '@/mocks/fixtures';
 import {
+  apiError,
   apiUrl,
   badRequest,
   getSearchNumber,
@@ -34,6 +38,31 @@ import {
 } from '@/mocks/http';
 
 const today = '2026-05-22';
+
+const ORGANIZER_GROUP_ERROR_MESSAGES = {
+  course: {
+    recruitClosed: '모집이 마감되어 코스를 바꿀 수 없어요.',
+    invalidGroup: 'A~E 코스 중에서 골라 주세요.',
+  },
+  group: {
+    recruitClosed: '모집이 마감되어 그룹을 바꿀 수 없어요.',
+    invalidGroup: 'A 또는 B 그룹 중에서 골라 주세요.',
+  },
+  team: {
+    recruitClosed: '모집이 마감되어 팀을 바꿀 수 없어요.',
+    invalidGroup: 'A~E 팀 중에서 골라 주세요.',
+  },
+} as const;
+
+const getOrganizerGroupErrorMessages = (event: MockEvent) => {
+  if (event.eventType === 'COMPETITION') {
+    return ORGANIZER_GROUP_ERROR_MESSAGES.course;
+  }
+
+  return event.eventCategory === 'GROUP'
+    ? ORGANIZER_GROUP_ERROR_MESSAGES.group
+    : ORGANIZER_GROUP_ERROR_MESSAGES.team;
+};
 
 const getVisibleEvents = () => {
   return mockDb.events.filter((event) => !event.deleted && !event.isPrivate);
@@ -356,6 +385,7 @@ export const eventHandlers: HttpHandler[] = [
     const event = createEventFromRequest(body);
 
     mockDb.events.push(event);
+    registerOrganizerForm(event);
     addAdditionalQuestions(event.eventId, body.additionalQuestions);
 
     return HttpResponse.json({
@@ -434,6 +464,65 @@ export const eventHandlers: HttpHandler[] = [
       event.recruitStatus = 'RECRUIT_CLOSE';
 
       return new HttpResponse('', { status: 200 });
+    },
+  ),
+
+  http.patch<{ eventId: string }>(
+    apiUrl('/event/:eventId/organizer/group'),
+    async ({ params, request }) => {
+      const event = findEvent(Number(params.eventId));
+
+      if (!event) {
+        return apiError(404, '2300', '해당 이벤트가 존재하지 않습니다.');
+      }
+
+      const currentUser = getCurrentUser();
+
+      if (event.organizerId !== currentUser.userId) {
+        return apiError(403, '2100', '해당 이벤트 생성자가 아닙니다.');
+      }
+
+      const errorMessages = getOrganizerGroupErrorMessages(event);
+
+      if (
+        event.recruitStatus !== 'RECRUIT_OPEN' &&
+        event.recruitStatus !== 'RECRUIT_UPCOMING'
+      ) {
+        return apiError(400, '2212', errorMessages.recruitClosed);
+      }
+
+      const body = (await request.json()) as Partial<EventOrganizerGroupPatchRequest>;
+
+      if (
+        typeof body.group !== 'string' ||
+        !isSelectableEventGroup(event, body.group)
+      ) {
+        return apiError(400, '2213', errorMessages.invalidGroup, [
+          { field: 'group', message: errorMessages.invalidGroup },
+        ]);
+      }
+
+      const organizerForm = mockDb.forms.find(
+        (form) =>
+          form.eventId === event.eventId &&
+          form.userId === currentUser.userId &&
+          form.status === 'APPLIED',
+      );
+
+      if (!organizerForm) {
+        return apiError(
+          409,
+          '2303',
+          '참가 정보가 없어 바꿀 수 없어요. 운영진에게 문의해 주세요.',
+        );
+      }
+
+      organizerForm.group = body.group;
+
+      return HttpResponse.json({
+        eventId: event.eventId,
+        group: organizerForm.group,
+      });
     },
   ),
 

@@ -8,13 +8,19 @@ import {
 
 import styled from '@emotion/styled';
 
+import { Badge } from '@/components/Badge';
 import { BottomSheet } from '@/components/BottomSheet';
 import { HiddenText } from '@/components/HiddenText';
 import { Icon } from '@/components/Icon';
 import { useFieldErrorAnnouncement } from '@/components/Input/useFieldErrorAnnouncement';
 import { Text } from '@/components/Text';
 
-import type { SelectOption, SelectOptions, SelectProps } from './Select.types';
+import type {
+  SelectCheckListProps,
+  SelectOption,
+  SelectOptions,
+  SelectProps,
+} from './Select.types';
 
 const DEFAULT_CONFIRM_TEXT = '확인';
 const SELECT_TRIGGER_ICON_SIZE = 24;
@@ -23,13 +29,6 @@ const SELECT_TRIGGER_CONTENT_HEIGHT = 40;
 const SELECT_TRIGGER_FILLED_LABEL_TOP = -2;
 const SELECT_TRIGGER_VALUE_TOP = 21;
 const REQUIRED_LABEL_TEXT = '(필수)';
-
-type SelectCheckListProps<TValue extends string> = {
-  options: SelectOptions<TValue>;
-  value?: TValue;
-  ariaLabel?: string;
-  onChange: (value: TValue) => void;
-};
 
 export const Select = <TValue extends string = string>({
   ariaLabel,
@@ -193,7 +192,7 @@ export const Select = <TValue extends string = string>({
   );
 };
 
-const SelectCheckList = <TValue extends string>({
+export const SelectCheckList = <TValue extends string>({
   ariaLabel,
   onChange,
   options,
@@ -269,9 +268,21 @@ const SelectCheckList = <TValue extends string>({
             onClick={() => onChange(option.value)}
           >
             <SelectOptionText>
-              <Text color="text.primary" font={isSelected ? 'body-l-sb' : 'body-l-m'}>
-                {option.label}
-              </Text>
+              {option.badge ? (
+                <SelectOptionLabelRow>
+                  <SelectOptionLabel
+                    color="text.primary"
+                    font={isSelected ? 'body-l-sb' : 'body-l-m'}
+                  >
+                    {option.label}
+                  </SelectOptionLabel>
+                  <Badge tone="cyan">{option.badge}</Badge>
+                </SelectOptionLabelRow>
+              ) : (
+                <Text color="text.primary" font={isSelected ? 'body-l-sb' : 'body-l-m'}>
+                  {option.label}
+                </Text>
+              )}
               {option.description ? (
                 <Text color="text.secondary" font="body-s-m">
                   {option.description}
@@ -509,6 +520,17 @@ const SelectOptionText = styled.span`
   gap: ${({ theme }) => theme.spacing.xs};
   min-width: 0;
   word-break: break-word;
+`;
+
+const SelectOptionLabelRow = styled.span`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing.md};
+  min-width: 0;
+`;
+
+const SelectOptionLabel = styled(Text)`
+  min-width: 0;
 `;
 
 const SelectCheckIcon = styled.span<{ $selected: boolean }>`
