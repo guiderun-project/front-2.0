@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60" width="720" height="180" shape-rendering="crispEdges">
+ <defs>
+  <g id="bank">
+   <path fill="#effcff" d="M0 60V30h5v-5h4v-4h6v-5h9v3h6v5h4v4h5v-7h4v-4h6v-5h4V9h12v4h5v4h5v5h5v5h5v-3h5v-3h9v4h5v3h4v6h6v5h6v21z"/>
+   <path fill="#d6f5ff" d="M0 60V36h5v-4h4v-3h11v4h5v4h5v3h5v-5h6v-4h5v-3h5v-4h12v4h6v4h4v5h5v-4h11v4h5v5h8v5h9v4h9v9z"/>
+   <path fill="#fff" d="M0 60V46h7v-3h5v-4h12v3h5v4h4v3h6v-3h4v-6h6v-4h10v3h5v4h5v4h6v4h7v-4h5v-2h9v3h5v5h8v2h11v5z"/>
+  </g>
+ </defs>
+ <use href="#bank"/><use href="#bank" transform="translate(240 0) scale(-1 1)"/>
+</svg>

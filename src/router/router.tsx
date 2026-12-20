@@ -12,6 +12,7 @@ import {
   type PageLayoutGradientBackground,
 } from '@/components';
 import { BottomNavigationLayout } from '@/router/BottomNavigationLayout';
+import { APP_PATH } from '@/router/path';
 import { ROUTE_PAGE_TITLES } from '@/router/title';
 import { GuestOnlyRoute } from '@/router/GuestOnlyRoute';
 import { ProtectedRoute } from '@/router/ProtectedRoute';
@@ -28,6 +29,7 @@ import { MyEventsPage } from '@/pages/my/events';
 
 type LazyRouteAccess = 'public' | 'guest-only' | 'authenticated' | 'approved';
 
+const Recap2026Page = lazy(() => import('@/pages/recap/2026'));
 const DesignPage = lazy(() =>
   import('@/pages/design').then(({ DesignPage }) => ({ default: DesignPage })),
 );
@@ -233,6 +235,15 @@ export const router = createBrowserRouter([
             ),
           },
         ],
+      },
+      {
+        path: APP_PATH.RECAP_2026,
+        element: createLazyRouteElement(
+          Recap2026Page,
+          'public',
+          createRouteFallback('bg.subtle'),
+          ROUTE_PAGE_TITLES.RECAP_2026,
+        ),
       },
       {
         path: 'events/search',

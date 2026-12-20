@@ -5,6 +5,7 @@ import { useFeatureFlagEnabled } from "@posthog/react";
 import {
   Outlet,
   useLocation,
+  useMatch,
   useNavigate,
   useNavigationType,
 } from "react-router-dom";
@@ -43,8 +44,9 @@ const PREVIEW_ACCESS_QUERY_PARAM = "preview";
 const PREVIEW_ACCESS_STORAGE_KEY = "guiderun.preLaunchPreview";
 
 const App = () => {
+  const isRecapPreview = useMatch(APP_PATH.RECAP_2026) !== null;
   const isServiceLive = useServiceLiveGate();
-  const shouldRenderOutlet = useFirstVisitIntroGate();
+  const shouldRenderOutlet = useFirstVisitIntroGate(isRecapPreview);
 
   useSessionExpiryNotice();
   useReturnPathCleanup();
@@ -54,7 +56,9 @@ const App = () => {
       <ScrollToTop />
       <RouteFocusManager />
       <MobileViewport>
-        {!isServiceLive ? (
+        {isRecapPreview ? (
+          <Outlet />
+        ) : !isServiceLive ? (
           <ComingSoonPage />
         ) : shouldRenderOutlet ? (
           <Outlet />
@@ -63,7 +67,7 @@ const App = () => {
             <LoaderScreen label="사용자 정보를 불러오는 중이에요." />
           </PageLayout>
         )}
-        {isServiceLive ? (
+        {isServiceLive && !isRecapPreview ? (
           <>
             <UserPermissionBootstrap />
             <BirthDateGate />
@@ -351,12 +355,12 @@ const RouteAnnouncer = () => {
   );
 };
 
-const useFirstVisitIntroGate = (): boolean => {
+const useFirstVisitIntroGate = (skip: boolean): boolean => {
   const { isAuthReady, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const isFirstVisitTarget =
-    isAuthReady && user === null && !hasSeenFirstVisit();
+    !skip && isAuthReady && user === null && !hasSeenFirstVisit();
   const isRedirectExcluded = isFirstVisitRedirectExcludedPath(
     location.pathname,
   );

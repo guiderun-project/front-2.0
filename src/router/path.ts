@@ -1,5 +1,6 @@
 export const APP_PATH = {
   HOME: '/',
+  RECAP_2026: '/recap/2026',
   DESIGN: '/design',
   INTRO: '/intro',
   OAUTH: '/oauth',
