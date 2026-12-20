@@ -6,6 +6,7 @@ export const ROUTE_PAGE_TITLES = {
   // 홈 h1(HomeHeader)·하단 내비게이션 라벨과 동일한 '홈화면'을 사용한다.
   MAIN: '홈화면',
   EVENTS: '전체 모임',
+  RECAP_2026: '2026 러닝 리캡',
   DESIGN: '디자인 시스템',
   DESIGN_FORM: '폼 디자인',
   MY: '마이페이지',

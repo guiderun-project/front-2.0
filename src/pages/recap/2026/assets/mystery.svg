@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="840" viewBox="0 0 110 140">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#42cbff"/><stop offset=".42" stop-color="#008ffa"/><stop offset="1" stop-color="#2357e0"/>
+  </linearGradient>
+  <pattern id="tiles" patternUnits="userSpaceOnUse" width="14" height="14"><path fill="#fff" opacity=".08" d="M0 0h7v7H0zM7 7h7v7H7z"/></pattern>
+  <path id="q" d="M6 0h12v2h4v4h2v9h-2v3h-4v2h-3v3H8v-5h2v-2h4v-2h3V8h-2V6H9v2H7v5H0V6h2V2h4zM8 28h7v7H8z"/>
+  <g id="corner"><path d="M0 0h12v2H8v2H4v4H2v4H0z" fill="white"/><path d="M8 6v2H6v2h2v2h2v-2h2V8h-2V6z" fill="#ffea54"/></g>
+  <path id="star" d="M0-5h1v3h1v1h3v2H2v1H1v3h-2V2h-1V1h-3v-2h3v-1h1v-3z"/>
+ </defs>
+ <rect x="5" y="7" width="102" height="130" rx="10" fill="#02d6f6" stroke="#0b1530" stroke-width="2.5"/>
+ <rect x="2" y="2" width="102" height="130" rx="10" fill="#fff" stroke="#0b1530" stroke-width="2.5"/>
+ <rect x="7" y="7" width="92" height="120" rx="6" fill="url(#sky)" stroke="#0b337d" stroke-width="1.5"/>
+ <rect x="7" y="7" width="92" height="120" rx="6" fill="url(#tiles)"/>
+ <rect x="12" y="12" width="82" height="110" rx="3" fill="none" stroke="#93edff" stroke-width="1.3"/>
+ <use href="#corner" x="12" y="12"/><use href="#corner" transform="translate(94 12) scale(-1 1)"/><use href="#corner" transform="translate(12 122) scale(1 -1)"/><use href="#corner" transform="translate(94 122) scale(-1 -1)"/>
+ <g transform="translate(32 34) scale(1.75)" stroke="#0b2253" stroke-width="2.5" paint-order="stroke">
+  <use href="#q" x="1" y="3" fill="#0b2253"/><use href="#q" y="2" fill="#6af5ff"/><use href="#q" fill="#fff"/>
+ </g>
+ <g fill="#fff"><use href="#star" x="23" y="72"/><use href="#star" x="80" y="39"/><path d="M36 24h11v1H36zM59 24h11v1H59zM36 109h11v1H36zM59 109h11v1H59z"/></g>
+ <g fill="#fff07a"><use href="#star" x="53" y="24"/><use href="#star" x="53" y="109"/><use href="#star" x="77" y="85"/></g>
+</svg>
