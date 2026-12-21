@@ -1,4 +1,4 @@
-import posthog from 'posthog-js';
+import posthog, { type CapturedNetworkRequest } from 'posthog-js';
 
 import type {
   Gender,
@@ -11,6 +11,18 @@ export const POSTHOG_PROJECT_TOKEN = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
 
 export const isPostHogEnabled = () => {
   return Boolean(POSTHOG_PROJECT_TOKEN);
+};
+
+const OAUTH_REPLAY_PATH = /(?:^\/oauth|\/oauth\/(?:login\/kakao|apple\/(?:start|exchange)))\/*$/i;
+
+export const filterOAuthReplayRequest = (request: CapturedNetworkRequest) => {
+  try {
+    const path = decodeURI(new URL(request.name, window.location.origin).pathname);
+
+    return OAUTH_REPLAY_PATH.test(path) ? null : request;
+  } catch {
+    return null;
+  }
 };
 
 export const ANALYTICS_EVENT = {

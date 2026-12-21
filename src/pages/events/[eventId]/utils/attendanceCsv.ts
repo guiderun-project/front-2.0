@@ -2,6 +2,7 @@ import type { AttendedGuideRunner } from '@/api/types';
 
 const CSV_HEADERS = ['이름', '생년월일', '1365 ID'] as const;
 const CSV_UTF8_BOM = '\uFEFF';
+const CSV_FORMULA_START = /^(?:[\t\r\n]|\s*[=+@＝＋－＠-])/u;
 
 type BuildAttendanceGuideCsvFilenameParams = {
   eventDate: string;
@@ -16,6 +17,11 @@ type DownloadCsvFileParams = {
 
 const escapeCsvValue = (value: string | null) => {
   const text = value ?? '';
+
+  // Spreadsheet apps can evaluate a formula even inside a quoted CSV cell.
+  if (CSV_FORMULA_START.test(text)) {
+    return `"'${text.replace(/"/g, '""')}"`;
+  }
 
   if (!/[",\r\n]/.test(text)) {
     return text;
