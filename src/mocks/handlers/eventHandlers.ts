@@ -18,6 +18,7 @@ import {
   createEventFromRequest,
   createPage,
   findEvent,
+  getAppliedForms,
   getCurrentUser,
   isSelectableEventGroup,
   type MockEvent,
@@ -35,7 +36,30 @@ import {
   getSearchString,
   hasAuthorization,
   notFound,
+  requireAuthorization,
 } from '@/mocks/http';
+
+import {
+  findMockProgram,
+  getMockEventPermissions,
+  getMockManageablePrograms,
+  saveMockProgramResponses,
+  validateMockProgramResponses,
+} from '@/mocks/programs';
+
+const getMockPermissions = (event: MockEvent) =>
+  getMockEventPermissions(
+    event,
+    getCurrentUser(),
+    getAppliedForms(event.eventId).some((form) => form.userId !== event.organizerId),
+  );
+
+const programResponseError = (result: ReturnType<typeof validateMockProgramResponses>) => {
+  if (result === 'invalid') return badRequest('올바른 응답을 선택해주세요.');
+  return result === 'conflict'
+    ? apiError(409, '2214', '참여 안내가 변경됐어요. 다시 확인해주세요.')
+    : null;
+};
 
 const today = '2026-05-22';
 
@@ -376,16 +400,31 @@ export const eventHandlers: HttpHandler[] = [
   }),
 
   http.post(apiUrl('/event'), async ({ request }) => {
+    const unauthorized = requireAuthorization(request);
+    if (unauthorized) return unauthorized;
+
     const body = (await request.json()) as EventCreateRequest;
 
     if (!body.name) {
       return badRequest('name is required.');
     }
 
+    const user = getCurrentUser();
+    if (body.programId != null && !getMockManageablePrograms(user).some((p) => p.id === body.programId)) {
+      return apiError(403, '2100', '선택할 수 없는 프로그램이에요.');
+    }
+
+    const responseError = programResponseError(
+      validateMockProgramResponses(user.userId, body.programId, body.programPolicyResponses),
+    );
+    if (responseError) return responseError;
+
     const event = createEventFromRequest(body);
+    event.programId = body.programId ?? null;
 
     mockDb.events.push(event);
     registerOrganizerForm(event);
+    saveMockProgramResponses(user.userId, body.programPolicyResponses);
     addAdditionalQuestions(event.eventId, body.additionalQuestions);
 
     return HttpResponse.json({
@@ -454,11 +493,17 @@ export const eventHandlers: HttpHandler[] = [
 
   http.patch<{ eventId: string }>(
     apiUrl('/event/close/:eventId'),
-    ({ params }) => {
+    ({ params, request }) => {
       const event = findEvent(Number(params.eventId));
 
       if (!event) {
         return notFound('Event not found.');
+      }
+
+      const unauthorized = requireAuthorization(request);
+      if (unauthorized) return unauthorized;
+      if (!getMockPermissions(event).canCloseRecruitment) {
+        return apiError(403, '2100', '모집 마감 권한이 없어요.');
       }
 
       event.recruitStatus = 'RECRUIT_CLOSE';
@@ -526,14 +571,30 @@ export const eventHandlers: HttpHandler[] = [
     },
   ),
 
-  http.get<{ eventId: string }>(apiUrl('/event/:eventId'), ({ params }) => {
+  http.get<{ eventId: string }>(apiUrl('/event/:eventId'), ({ params, request }) => {
     const event = findEvent(Number(params.eventId));
 
     if (!event) {
       return notFound('Event not found.');
     }
 
-    return HttpResponse.json(toEventDetail(event));
+    const detail = toEventDetail(event);
+    const program = findMockProgram(event.programId);
+    const permissions = getMockPermissions(event);
+    const isAuthenticated = hasAuthorization(request);
+
+    return HttpResponse.json({
+      ...detail,
+      kakaoShareImageUrl: program?.imageUrl ?? null,
+      viewer: isAuthenticated && detail.viewer ? {
+        ...detail.viewer,
+        permissions,
+        isProgramManager: program?.managerIds.some((id) => id === getCurrentUser().userId) ?? false,
+        program: permissions.canEdit && program
+          ? { id: program.id, name: program.name, status: program.status }
+          : null,
+      } : null,
+    });
   }),
 
   http.patch<{ eventId: string }>(
@@ -546,6 +607,31 @@ export const eventHandlers: HttpHandler[] = [
         return notFound('Event not found.');
       }
 
+      const unauthorized = requireAuthorization(request);
+      if (unauthorized) return unauthorized;
+
+      const permissions = getMockPermissions(event);
+      if (!permissions.canEdit) return apiError(403, '2100', '모임 수정 권한이 없어요.');
+
+      if (body.programChange) {
+        const { expectedProgramId, targetProgramId, programPolicyResponses } = body.programChange;
+        const user = getCurrentUser();
+        if (!permissions.canChangeProgram ||
+            (targetProgramId !== null && !getMockManageablePrograms(user).some((p) => p.id === targetProgramId))) {
+          return apiError(403, '2100', '프로그램을 변경할 수 없어요.');
+        }
+        if ((event.programId ?? null) !== expectedProgramId) {
+          return apiError(409, '2215', '모임의 프로그램이 변경됐어요.');
+        }
+        const responseError = programResponseError(
+          validateMockProgramResponses(user.userId, targetProgramId, programPolicyResponses),
+        );
+        if (responseError) return responseError;
+
+        event.programId = targetProgramId;
+        saveMockProgramResponses(user.userId, programPolicyResponses);
+      }
+
       updateEventFromRequest(event, body);
 
       return HttpResponse.json({
@@ -555,12 +641,16 @@ export const eventHandlers: HttpHandler[] = [
     },
   ),
 
-  http.delete<{ eventId: string }>(apiUrl('/event/:eventId'), ({ params }) => {
+  http.delete<{ eventId: string }>(apiUrl('/event/:eventId'), ({ params, request }) => {
     const event = findEvent(Number(params.eventId));
 
     if (!event) {
       return notFound('Event not found.');
     }
+
+    const unauthorized = requireAuthorization(request);
+    if (unauthorized) return unauthorized;
+    if (!getMockPermissions(event).canDelete) return apiError(403, '2100', '모임 삭제 권한이 없어요.');
 
     event.deleted = true;
 

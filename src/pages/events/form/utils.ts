@@ -182,6 +182,7 @@ export const createDefaultEventFormValues = (
     recruitStartDate: today,
     recruitEndDate: today,
     name: '',
+    programId: null,
     date: eventDate,
     startTime: DEFAULT_EVENT_START_TIME,
     endTime: DEFAULT_EVENT_END_TIME,
@@ -234,6 +235,7 @@ export const createEventFormValuesFromDetail = (
     recruitStartDate: event.recruitStartDate,
     recruitEndDate: event.recruitEndDate,
     name: event.name,
+    programId: event.viewer?.program?.id ?? null,
     date: event.schedule.date,
     startTime: event.schedule.startTime,
     endTime: event.schedule.endTime,
@@ -278,6 +280,7 @@ export const createEventCreateRequest = ({
 
   return {
     ...request,
+    ...(values.programId !== null ? { programId: values.programId } : {}),
     ...(expectedRunningDistanceKm != null ? { expectedRunningDistanceKm } : {}),
   };
 };

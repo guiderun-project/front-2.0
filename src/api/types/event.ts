@@ -1,4 +1,11 @@
 import type {
+  EventPermissions,
+  EventProgramChange,
+  EventProgramSummary,
+  ProgramPolicySubmission,
+} from './program';
+
+import type {
   EventCategory,
   EventListTab,
   EventListTypeFilter,
@@ -98,10 +105,14 @@ export type EventDetailResponse = {
   expectedRunningDistanceKm: number | null;
   content: string;
   additionalQuestions: AdditionalQuestionDetail[];
+  kakaoShareImageUrl?: string | null;
   viewer: {
     isApplied: boolean;
     isOrganizer: boolean;
     applyGroup: RunningGroup | null;
+    isProgramManager?: boolean;
+    program?: EventProgramSummary | null;
+    permissions?: EventPermissions;
   } | null;
 };
 
@@ -125,6 +136,8 @@ export type AdditionalQuestionDetail =
     };
 
 export type EventCreateRequest = {
+  programId?: number;
+  programPolicyResponses?: ProgramPolicySubmission[];
   recruitStartDate: string;
   recruitEndDate: string;
   name: string;
@@ -152,10 +165,11 @@ export type EventUpdatePath = EventDetailPath;
 
 export type EventUpdateRequest = Omit<
   EventCreateRequest,
-  'isPrivate' | 'expectedRunningDistanceKm' | 'additionalQuestions'
+  'isPrivate' | 'expectedRunningDistanceKm' | 'additionalQuestions' | 'programId' | 'programPolicyResponses'
 > & {
   isPrivate: boolean;
   expectedRunningDistanceKm?: number | null;
+  programChange?: EventProgramChange;
 };
 
 export type EventUpdateResponse = EventCreateResponse;

@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
-import { ANALYTICS_EVENT, getApiErrorMessage, trackEvent } from '@/api/core';
+import { ANALYTICS_EVENT, getApiErrorMessage, isApiError, trackEvent } from '@/api/core';
 import type { UserType } from '@/api/types';
 import { api } from '@/api/services';
 import { useToast } from '@/components';
@@ -19,7 +19,7 @@ import { matchQueryKeys } from './queryKeys';
 import { useEventDetailRoute } from '../EventDetailRouteContext';
 import { eventDetailQueryKeys } from '../queryKeys';
 import type { EventGroupLabelContext } from '../utils';
-import { canManageEventOperations } from '../utils/eventDetailPermissions';
+import { getEventPermissions } from '../utils/eventDetailPermissions';
 
 /**
  * 매칭하기 화면에서 선택 대상이 될 수 있는 인물의 최소 정보.
@@ -132,7 +132,7 @@ export const useEventMatchPermission = () => {
   };
 
   return {
-    canManageMatching: canManageEventOperations({ event, user }),
+    canManageMatching: getEventPermissions({ event, user }).canManageMatching,
     eventGroupLabelContext,
   };
 };
@@ -311,6 +311,9 @@ export const useEventMatchPage = (eventId: number) => {
       await invalidateMatchingQueries();
     },
     onError: (error) => {
+      if (isApiError(error) && error.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: eventDetailQueryKeys.detailRoot(eventId) });
+      }
       announceAssertively(getApiErrorMessage(error, '매칭에 실패했어요.'));
     },
     onSettled: () => {

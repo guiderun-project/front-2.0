@@ -19,7 +19,8 @@ import {
   type MockUser,
   visibleRunningGroups,
 } from '@/mocks/fixtures';
-import { apiUrl, badRequest, notFound } from '@/mocks/http';
+import { apiError, apiUrl, badRequest, notFound } from '@/mocks/http';
+import { saveMockProgramResponses, validateMockProgramResponses } from '@/mocks/programs';
 
 const getApplicationEligibilityError = (
   event: MockEvent,
@@ -140,7 +141,16 @@ export const applicationHandlers: HttpHandler[] = [
         return competitionInfoError;
       }
 
+      const responseError = validateMockProgramResponses(
+        currentUser.userId, event.programId, body.programPolicyResponses,
+      );
+      if (responseError === 'invalid') return badRequest('올바른 응답을 선택해주세요.');
+      if (responseError === 'conflict') {
+        return apiError(409, '2214', '참여 안내가 변경됐어요. 다시 확인해주세요.');
+      }
+
       const form = upsertCurrentUserForm(eventId, body);
+      saveMockProgramResponses(currentUser.userId, body.programPolicyResponses);
 
       return HttpResponse.json({ requestId: form.requestId });
     },
