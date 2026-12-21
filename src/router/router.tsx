@@ -25,6 +25,7 @@ import { EventSearchPage } from '@/pages/events/search';
 import { MyPage } from '@/pages/my';
 import { MyEditPage } from '@/pages/my/edit';
 import { MyEventsPage } from '@/pages/my/events';
+import { captureInitialOAuthCallback } from '@/pages/oauth/callback';
 
 type LazyRouteAccess = 'public' | 'guest-only' | 'authenticated' | 'approved';
 
@@ -186,6 +187,8 @@ const createLazyRouteElement = (
 
   return withRouteAccess(withPageTitle(pageElement, title), access, fallback);
 };
+
+captureInitialOAuthCallback();
 
 export const router = createBrowserRouter([
   {
