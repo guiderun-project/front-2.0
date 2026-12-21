@@ -1,3 +1,6 @@
 allowBuilds:
   esbuild: false
   msw: false
+overrides:
+  # The typescript-estree range is v10, but both audit fixes require v11.
+  '@typescript-eslint/typescript-estree>minimatch': ^11.0.8
