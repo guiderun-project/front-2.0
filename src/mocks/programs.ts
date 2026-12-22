@@ -122,6 +122,7 @@ export const getMockEventPermissions = (
 
   return {
     canEdit,
+    canViewApplicantForm: canEdit,
     canDelete: isOrganizer || isAdmin,
     canCloseRecruitment: canEdit,
     canManageMatching: canOperate,

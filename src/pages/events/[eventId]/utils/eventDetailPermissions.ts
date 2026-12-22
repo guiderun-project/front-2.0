@@ -22,8 +22,12 @@ export const canChangeOrganizerGroup = (event: EventDetailResponse): boolean =>
   event.viewer?.isApplied === true &&
   ORGANIZER_GROUP_CHANGEABLE_RECRUIT_STATUSES.has(event.recruitStatus);
 
-export const canViewEventApplicantForm = ({ event, user }: EventDetailPermissionParams) =>
+const isOrganizerOrAdmin = ({ event, user }: EventDetailPermissionParams) =>
   user !== null && (isEventOrganizer(event) || user.role === USER_ROLES.ADMIN);
+
+export const canViewEventApplicantForm = (params: EventDetailPermissionParams) =>
+  params.user !== null &&
+  (params.event.viewer?.permissions?.canViewApplicantForm ?? isOrganizerOrAdmin(params));
 
 export const getEventPermissions = ({
   event,
@@ -32,7 +36,7 @@ export const getEventPermissions = ({
   if (user && event.viewer?.permissions) return event.viewer.permissions;
 
   // 권한 필드가 아직 없는 API 응답은 기존 역할 규칙으로 처리한다.
-  const canManagePost = canViewEventApplicantForm({ event, user });
+  const canManagePost = isOrganizerOrAdmin({ event, user });
   const canManageOperations = canManagePost || user?.role === USER_ROLES.COACH;
 
   return {
@@ -42,5 +46,6 @@ export const getEventPermissions = ({
     canManageMatching: canManageOperations,
     canManageAttendance: canManageOperations,
     canChangeProgram: false,
+    canViewApplicantForm: canManagePost,
   };
 };

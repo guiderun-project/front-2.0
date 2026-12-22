@@ -116,6 +116,7 @@ export type EventApplicantFormResponse = {
     userId: string;
     name: string;
     type: UserType;
+    isFirstParticipation: boolean;
     birthDate: string | null;
     phoneNumber: string | null;
   };

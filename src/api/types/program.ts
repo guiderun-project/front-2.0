@@ -16,6 +16,7 @@ export type EventPermissions = {
   canManageMatching: boolean;
   canManageAttendance: boolean;
   canChangeProgram: boolean;
+  canViewApplicantForm?: boolean;
 };
 
 export type ProgramPolicyAnswer = 'AGREED' | 'DECLINED' | 'ACKNOWLEDGED';

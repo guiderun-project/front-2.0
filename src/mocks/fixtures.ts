@@ -734,6 +734,19 @@ export const mockDb: MockDb = {
   ],
   forms: [
     {
+      requestId: 15001,
+      eventId: 15,
+      userId: 'user-guide-2',
+      status: 'APPLIED',
+      canceledAt: null,
+      group: 'B',
+      partner: null,
+      detail: '가이드러너로 처음 참여해요.',
+      competitionInfo: null,
+      additionalAnswers: [],
+      attended: false,
+    },
+    {
       requestId: 1001,
       eventId: 1,
       userId: 'user-vi-1',
@@ -1673,6 +1686,7 @@ export const buildApplicantForm = (
       userId: user.userId,
       name: user.name,
       type: user.type,
+      isFirstParticipation: user.firstParticipation,
       birthDate: form.competitionInfo?.birthDate ?? user.birthDate,
       phoneNumber: form.competitionInfo?.phoneNumber ?? user.phoneNumber,
     },

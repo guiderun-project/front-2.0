@@ -19,8 +19,8 @@ import {
   type MockUser,
   visibleRunningGroups,
 } from '@/mocks/fixtures';
-import { apiError, apiUrl, badRequest, notFound } from '@/mocks/http';
-import { saveMockProgramResponses, validateMockProgramResponses } from '@/mocks/programs';
+import { apiError, apiUrl, badRequest, notFound, requireAuthorization } from '@/mocks/http';
+import { getMockEventPermissions, saveMockProgramResponses, validateMockProgramResponses } from '@/mocks/programs';
 
 const getApplicationEligibilityError = (
   event: MockEvent,
@@ -282,9 +282,20 @@ export const applicationHandlers: HttpHandler[] = [
 
   http.get<{ eventId: string; userId: string }>(
     apiUrl('/event/:eventId/forms/:userId'),
-    ({ params }) => {
+    ({ params, request }) => {
+      const unauthorized = requireAuthorization(request);
+      if (unauthorized) return unauthorized;
+
+      const event = findEvent(Number(params.eventId));
+      if (!event) return notFound('Event not found.');
+
+      const permissions = getMockEventPermissions(event, getCurrentUser(), false);
+      if (!permissions.canViewApplicantForm) {
+        return apiError(403, '2100', '신청서를 조회할 수 없어요.');
+      }
+
       const form = buildApplicantForm(
-        Number(params.eventId),
+        event.eventId,
         String(params.userId),
       );
 

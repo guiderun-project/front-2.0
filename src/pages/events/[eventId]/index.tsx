@@ -261,7 +261,7 @@ export const EventDetailPage = (): ReactElement => {
         eventCategory={event.eventCategory}
         eventType={event.eventType}
         isError={applicantFormQuery.isError}
-        isPending={applicantFormQuery.isPending}
+        isPending={applicantFormQuery.isPending || applicantFormQuery.isFetching}
         open={selectedApplicantId !== null}
         onClose={closeApplicantForm}
       />
