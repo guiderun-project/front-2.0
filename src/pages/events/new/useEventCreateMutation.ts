@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
-import { ANALYTICS_EVENT, getApiErrorMessage, trackEvent } from '@/api/core';
+import { ANALYTICS_EVENT, trackEvent } from '@/api/core';
 import { api } from '@/api/services';
-import type { EventType } from '@/api/types';
+import type { EventType, ProgramPolicySubmission } from '@/api/types';
 import { APP_PATH } from '@/router/path';
 
 import { eventDetailQueryKeys } from '../[eventId]/queryKeys';
@@ -21,14 +21,18 @@ export const useEventCreateMutation = ({
   const queryClient = useQueryClient();
 
   const createMutation = useMutation({
-    mutationFn: (values: EventFormValues) => {
+    mutationFn: ({ values, responses }: {
+      values: EventFormValues;
+      responses: ProgramPolicySubmission[];
+    }) => {
       if (!eventType) {
         throw new Error('Event type is required.');
       }
 
-      return api.event.createPost(
-        createEventCreateRequest({ eventType, values }),
-      );
+      return api.event.createPost({
+        ...createEventCreateRequest({ eventType, values }),
+        ...(responses.length ? { programPolicyResponses: responses } : {}),
+      });
     },
     onSuccess: (response) => {
       trackEvent(ANALYTICS_EVENT.EVENT_CREATED, {
@@ -49,13 +53,9 @@ export const useEventCreateMutation = ({
         },
       });
     },
-    onError: (error) => {
-      window.alert(getApiErrorMessage(error, '모임 만들기에 실패했어요.'));
-    },
   });
 
   return {
-    createEvent: createMutation.mutate,
-    isCreatingEvent: createMutation.isPending,
+    createEvent: createMutation.mutateAsync,
   };
 };

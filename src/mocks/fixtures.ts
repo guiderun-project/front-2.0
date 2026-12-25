@@ -44,6 +44,7 @@ export type MockUser = {
 };
 
 export type MockEvent = {
+  programId?: number | null;
   eventId: number;
   recruitStartDate: string;
   recruitEndDate: string;
@@ -660,6 +661,30 @@ export const mockDb: MockDb = {
       cityName: 'SEOUL',
       expectedRunningDistanceKm: 5.5,
     },
+    ...['2027-01-02', '2027-01-09'].map((date, index): MockEvent => ({
+      eventId: 15 + index,
+      programId: 7,
+      recruitStartDate: '2026-12-21',
+      recruitEndDate: date,
+      name: `동계 훈련 ${index + 1}회차`,
+      eventType: 'TRAINING',
+      eventCategory: 'GENERAL',
+      recruitStatus: 'RECRUIT_OPEN',
+      isPrivate: false,
+      organizerId: 'user-guide-1',
+      schedule: {
+        date,
+        startTime: '09:00',
+        endTime: '11:00',
+        dateText: `${date} 09:00–11:00`,
+      },
+      minNumV: 1,
+      minNumG: 1,
+      place: '올림픽공원',
+      content: '동계 훈련 참여 동의를 확인할 수 있는 예시 모임이에요.',
+      cityName: 'SEOUL',
+      expectedRunningDistanceKm: 5,
+    })),
   ],
   additionalQuestions: [
     {
@@ -708,6 +733,19 @@ export const mockDb: MockDb = {
     },
   ],
   forms: [
+    {
+      requestId: 15001,
+      eventId: 15,
+      userId: 'user-guide-2',
+      status: 'APPLIED',
+      canceledAt: null,
+      group: 'B',
+      partner: null,
+      detail: '가이드러너로 처음 참여해요.',
+      competitionInfo: null,
+      additionalAnswers: [],
+      attended: false,
+    },
     {
       requestId: 1001,
       eventId: 1,
@@ -1648,6 +1686,7 @@ export const buildApplicantForm = (
       userId: user.userId,
       name: user.name,
       type: user.type,
+      isFirstParticipation: user.firstParticipation,
       birthDate: form.competitionInfo?.birthDate ?? user.birthDate,
       phoneNumber: form.competitionInfo?.phoneNumber ?? user.phoneNumber,
     },

@@ -15,12 +15,14 @@ import { userQueryKeys } from '@/api/queryKeys';
 import { api } from '@/api/services';
 import type {
   MyEventApplyGetResponse,
+  ProgramPolicySubmission,
   UserPermissionGetResponse,
 } from '@/api/types';
 import { useToast } from '@/components';
 import { useAuth } from '@/contexts';
 import { APP_PATH } from '@/router/path';
 
+import { alertProgramSubmissionError, useProgramPolicySubmission } from '../../hooks/useProgramPolicySubmission';
 import { useEventDetailRoute } from '../EventDetailRouteContext';
 import {
   eventApplyQueryKeys,
@@ -68,11 +70,10 @@ export const useEventApplyPage = () => {
   const { showToast } = useToast();
   const { event, eventId, isValidEventId } = useEventDetailRoute();
   const [isCompleted, setIsCompleted] = useState(false);
-  const [isSubmitLocked, setIsSubmitLocked] = useState(false);
+  const programSubmission = useProgramPolicySubmission();
   // 제출 실패 횟수. 실패할 때마다 증가시켜 폼이 제출 버튼으로 포커스를
   // 복귀시키는 트리거로 쓴다(버튼 disabled 해제 후 rAF 시점에 수행).
   const [submitErrorCount, setSubmitErrorCount] = useState(0);
-  const submitLockRef = useRef(false);
   const viewerKey = getEventDetailViewerKey(user?.userId);
 
   const myFormQuery = useQuery({
@@ -125,16 +126,6 @@ export const useEventApplyPage = () => {
     ]);
   };
 
-  const lockSubmit = () => {
-    submitLockRef.current = true;
-    setIsSubmitLocked(true);
-  };
-
-  const unlockSubmit = () => {
-    submitLockRef.current = false;
-    setIsSubmitLocked(false);
-  };
-
   const navigateBackToDetail = () => {
     if (!isInitialEntryRef.current) {
       navigate(-1);
@@ -149,7 +140,10 @@ export const useEventApplyPage = () => {
   };
 
   const createMutation = useMutation({
-    mutationFn: (values: EventApplyFormValues) => {
+    mutationFn: ({ values, responses }: {
+      values: EventApplyFormValues;
+      responses: ProgramPolicySubmission[];
+    }) => {
       if (!user) {
         throw new Error('Event application context is missing.');
       }
@@ -162,7 +156,10 @@ export const useEventApplyPage = () => {
 
       return api.application.createPost({
         eventId,
-        body: createEventApplyRequestBody({ event, values, user }),
+        body: {
+          ...createEventApplyRequestBody({ event, values, user }),
+          ...(responses.length ? { programPolicyResponses: responses } : {}),
+        },
       });
     },
     onSuccess: () => {
@@ -174,9 +171,6 @@ export const useEventApplyPage = () => {
         participantType: user?.type,
       });
       setIsCompleted(true);
-    },
-    onError: (error) => {
-      window.alert(getApiErrorMessage(error, '참여 신청에 실패했어요.'));
     },
   });
 
@@ -213,9 +207,6 @@ export const useEventApplyPage = () => {
           content: '신청서 수정이 완료됐어요.',
         });
       }, 0);
-    },
-    onError: (error) => {
-      window.alert(getApiErrorMessage(error, '신청서 수정에 실패했어요.'));
     },
   });
 
@@ -255,7 +246,7 @@ export const useEventApplyPage = () => {
   };
 
   const handleSubmit = (values: EventApplyFormValues) => {
-    if (submitLockRef.current) {
+    if (programSubmission.isLocked) {
       return;
     }
 
@@ -277,24 +268,16 @@ export const useEventApplyPage = () => {
       return;
     }
 
-    lockSubmit();
-
-    // 실패 카운트 증가는 unlockSubmit 과 같은 렌더에 묶어, 폼의 포커스 복귀
-    // effect 가 버튼이 disabled 에서 풀린 뒤에 실행되도록 보장한다.
-    const handleSubmitSettled = (_data: unknown, error: unknown) => {
-      unlockSubmit();
-
-      if (error) {
+    void programSubmission.start({
+      load: isEditMode ? undefined : () => api.program.eventPendingGet(eventId),
+      submit: (responses) => isEditMode
+        ? updateMutation.mutateAsync(values)
+        : createMutation.mutateAsync({ values, responses }),
+      onError: (error, fallback) => {
+        alertProgramSubmissionError(error, fallback);
         setSubmitErrorCount((previous) => previous + 1);
-      }
-    };
-
-    if (isEditMode) {
-      updateMutation.mutate(values, { onSettled: handleSubmitSettled });
-      return;
-    }
-
-    createMutation.mutate(values, { onSettled: handleSubmitSettled });
+      },
+    });
   };
 
   const isMyFormReady =
@@ -323,8 +306,8 @@ export const useEventApplyPage = () => {
     isMyFormReady,
     isUserPermissionError: userPermissionQuery.isError,
     isUserPermissionReady,
-    isSubmitting:
-      isSubmitLocked || createMutation.isPending || updateMutation.isPending,
+    isSubmitting: programSubmission.isLocked,
+    programSubmission,
     isTrainingSafetyAgreementPending:
       trainingSafetyPermissionMutation.isPending,
     isValidEventId,

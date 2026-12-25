@@ -3,7 +3,7 @@ import { useId, type KeyboardEvent, type ReactElement } from "react";
 import styled from "@emotion/styled";
 import { Controller, type UseFormReturn } from "react-hook-form";
 
-import type { EventType } from "@/api/types";
+import type { EventProgramSummary, EventType } from "@/api/types";
 import {
   CheckBox,
   ConfirmPopup,
@@ -18,6 +18,7 @@ import {
 } from "@/components";
 
 import { AdditionalQuestionEditor } from "./components/AdditionalQuestionEditor";
+import { EventProgramField } from "./components/EventProgramField";
 import { MaskedTimeInput } from "./components/MaskedTimeInput";
 import { RunningDistanceInput } from "./components/RunningDistanceInput";
 import {
@@ -43,6 +44,8 @@ type EventFormProps = {
   onDelete?: () => void;
   isDeleting?: boolean;
   submitDisabled?: boolean;
+  showProgramField?: boolean;
+  currentProgram?: EventProgramSummary | null;
   /**
    * 모임 일시로 고를 수 있는 가장 이른 날짜(YYYY-MM-DD).
    * date picker 에서 이전 날짜를 아예 못 고르게 막는 용도로, 스키마 검증과 같은 값을 쓴다.
@@ -52,6 +55,7 @@ type EventFormProps = {
 
 export const EventForm = ({
   confirmOpen,
+  currentProgram,
   eventType,
   form,
   isDeleting = false,
@@ -63,6 +67,7 @@ export const EventForm = ({
   onDelete,
   onSubmit,
   submitDisabled = false,
+  showProgramField = false,
   minEventDate,
 }: EventFormProps): ReactElement => {
   const privateHelperId = useId();
@@ -158,6 +163,14 @@ export const EventForm = ({
                   )}
                 />
               ) : null}
+
+              {showProgramField && (
+                <EventProgramField
+                  currentProgram={currentProgram}
+                  disabled={isSubmitting}
+                  form={form}
+                />
+              )}
 
               <Controller
                 control={form.control}
