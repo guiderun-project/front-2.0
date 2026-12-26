@@ -1,9 +1,11 @@
 import type { ReactElement } from 'react';
 
+import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { useReducedMotion } from 'framer-motion';
 
 import { HiddenText } from '@/components/HiddenText';
+import { colorModeCssVariables, gradientModeCssVariables } from '@/styles/tokens';
 
 import { Toast } from './Toast';
 import { useToastItem } from './ToastContext';
@@ -45,7 +47,11 @@ export const ToastViewport = (): ReactElement | null => {
           <span key={assertiveToast.id}>{assertiveToast.content}</span>
         ) : null}
       </ToastAnnouncer>
-      <ToastPositioner aria-hidden="true">
+      <ToastPositioner
+        $placement={toast?.placement ?? 'top'}
+        $surface={toast?.surface}
+        aria-hidden="true"
+      >
         {toast ? (
           <Toast key={toast.id} shouldReduceMotion={Boolean(shouldReduceMotion)} toast={toast} />
         ) : null}
@@ -56,9 +62,13 @@ export const ToastViewport = (): ReactElement | null => {
 
 const ToastAnnouncer = styled(HiddenText)({});
 
-const ToastPositioner = styled.div(({ theme }) => ({
+const ToastPositioner = styled('div', {
+  shouldForwardProp: (propName) => propName !== '$placement' && propName !== '$surface',
+})<{ $placement: 'top' | 'bottom'; $surface?: 'light' }>(({ $placement, $surface, theme }) => ({
   position: 'fixed',
-  top: 'env(safe-area-inset-top)',
+  ...($placement === 'bottom'
+    ? { bottom: `calc(env(safe-area-inset-bottom) + ${theme.pxToRem(72)})` }
+    : { top: 'env(safe-area-inset-top)' }),
   left: '50%',
   zIndex: theme.zIndex.toast,
   display: 'flex',
@@ -68,4 +78,13 @@ const ToastPositioner = styled.div(({ theme }) => ({
   paddingInline: theme.spacing.xl,
   pointerEvents: 'none',
   transform: 'translateX(-50%)',
+  // 고대비의 색은 덮어쓰지 않는다.
+  ...($surface === 'light'
+    ? {
+        '&:not([data-contrast="high"] *)': css`
+          ${colorModeCssVariables.light}
+          ${gradientModeCssVariables.light}
+        `,
+      }
+    : {}),
 }));
