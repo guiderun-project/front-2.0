@@ -1,6 +1,6 @@
 import styled from '@emotion/styled';
 import {
-  useEffect,
+  useCallback,
   useRef,
   type ReactElement,
   type ReactNode,
@@ -10,10 +10,11 @@ import {
 import { HiddenText } from '@/components';
 import { RECAP_COLOR, RECAP_FONT, RECAP_LETTER_SPACING, RECAP_POINT_FONT } from '../palette';
 import { Backdrop } from './Backdrop';
+import { FooterSlotContext } from './footerSlot';
 import { Grain } from './Grain';
-import { Chevron } from './ui';
 import { SnowContext } from './snowContext';
 import { StepTone, type ToneKey } from './StepTone';
+import { StepTransition } from './StepTransition';
 
 type StoryFrameProps = {
   /** 진행 표시에 쓰는 1부터의 현재 단계. 로딩 등 진행 표시가 없으면 null */
@@ -48,7 +49,7 @@ export const StoryFrame = ({
   children,
 }: StoryFrameProps): ReactElement => {
   const bodyRef = useRef<HTMLDivElement>(null);
-  const isFirstRender = useRef(true);
+  const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
 
   const level = stepNumber !== null && stepCount > 1 ? (stepNumber - 1) / (stepCount - 1) : null;
   const [snow, setSnow] = useState({ level: 0, from: 0 });
@@ -57,15 +58,17 @@ export const StoryFrame = ({
     setSnow({ level, from: snow.level });
   }
 
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    const heading = bodyRef.current?.querySelector<HTMLElement>('[data-step-heading]');
+  // 다음 화면의 제목이 붙는 순간 초점을 옮긴다. 첫 화면에서는 옮기지 않는다.
+  const moved = useRef(false);
+  const focusHeading = useCallback((node: HTMLDivElement | null) => {
+    if (!node || !moved.current) return;
+    moved.current = false;
+    node.querySelector<HTMLElement>('[data-step-heading]')?.focus({ preventScroll: true });
+  }, []);
+  const handleExited = () => {
+    moved.current = true;
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
-    heading?.focus({ preventScroll: false });
-  }, [stepKey]);
+  };
 
   return (
     <Root>
@@ -74,22 +77,22 @@ export const StoryFrame = ({
       <Grain />
       <Header>
         <Toolbar>
-          <IconButton
+          <NavButton
             aria-label="이전 단계로 이동"
             disabled={!canGoPrev}
             onClick={onPrev}
             type="button"
           >
-            <Chevron to="left" />
-          </IconButton>
+            <NavIcon d="M15 6l-6 6 6 6" />
+          </NavButton>
           <Brand>
             <span aria-hidden="true">♥</span> GrP RECAP
           </Brand>
           <ToolGroup>
             {tools}
-            <IconButton aria-label="닫기" onClick={onClose} type="button">
-              <span aria-hidden="true">✕</span>
-            </IconButton>
+            <NavButton aria-label="닫기" onClick={onClose} type="button">
+              <NavIcon d="M6 6l12 12M18 6L6 18" />
+            </NavButton>
           </ToolGroup>
         </Toolbar>
         {stepNumber !== null && (
@@ -112,8 +115,16 @@ export const StoryFrame = ({
         {stepNumber !== null ? `전체 ${stepCount}단계 중 ${stepNumber}단계, ${stepLabel}` : stepLabel}
       </Announce>
       <Body ref={bodyRef}>
-        <SnowContext.Provider value={snow}>{children}</SnowContext.Provider>
+        <SnowContext.Provider value={snow}>
+          <FooterSlotContext.Provider value={footerSlot}>
+            <StepTransition onExited={handleExited} stepKey={stepKey}>
+              <StepSlot ref={focusHeading}>{children}</StepSlot>
+            </StepTransition>
+          </FooterSlotContext.Provider>
+        </SnowContext.Provider>
       </Body>
+      {/* 하단 버튼은 전환 모션 바깥의 고정된 자리에 그린다 */}
+      <div ref={setFooterSlot} />
       {overlay}
     </Root>
   );
@@ -170,7 +181,7 @@ const ToolGroup = styled.div(({ theme }) => ({
 
 const Brand = styled.span(({ theme }) => ({
   marginRight: 'auto',
-  marginLeft: theme.spacing.sm,
+  marginLeft: theme.spacing.lg,
   fontFamily: RECAP_POINT_FONT, letterSpacing: 0,
   fontWeight: 700,
   fontSize: theme.pxToRem(16),
@@ -198,6 +209,33 @@ export const IconButton = styled.button(({ theme }) => ({
     outlineOffset: theme.pxToRem(2),
   },
 }));
+
+/** 뒤로·닫기 아이콘. 24px, 둥근 2.2px 선 */
+const NavIcon = ({ d }: { d: string }): ReactElement => (
+  <svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24">
+    <path d={d} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" />
+  </svg>
+);
+
+// 아이콘은 24px 이고 누르는 영역은 44px 다. 바깥 여백으로 아이콘 끝을 본문 선에 맞춘다.
+const NavButton = styled.button(({ theme }) => ({
+  display: 'grid',
+  placeItems: 'center',
+  width: theme.pxToRem(44),
+  height: theme.pxToRem(44),
+  margin: `0 ${theme.pxToRem(-10)}`,
+  padding: 0,
+  border: 'none',
+  borderRadius: theme.radius.full,
+  background: 'transparent',
+  color: RECAP_COLOR.navy,
+  cursor: 'pointer',
+  // 첫 화면처럼 갈 곳이 없어도 흰색 그대로 둔다.
+  '&:disabled': { cursor: 'default' },
+  '&:focus-visible': { outline: `4px solid ${RECAP_COLOR.cyan}` },
+}));
+
+const StepSlot = styled.div({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 
 const Announce = styled.p({
   position: 'absolute',

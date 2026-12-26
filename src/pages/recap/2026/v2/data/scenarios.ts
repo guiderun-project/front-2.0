@@ -29,7 +29,7 @@ const member = (id: ScenarioId, label: string, description: string, spec: () => 
 });
 
 export const SCENARIOS: readonly Scenario[] = [
-  member('veteran', '장기 활동 (기본)', '재석 · 124번 · A01 B01 C01 E01', () => ({
+  member('veteran', '장기 활동 (기본)', '재석 · 124회 · A01 B01 C01 E01', () => ({
     name: '재석',
     seed: 7,
     dates: { seed: 7, target: 124, allow: training, include: RACE_DATES.slice(2, 8), weeksOff: [20, 41] },
@@ -48,13 +48,13 @@ export const SCENARIOS: readonly Scenario[] = [
     firstDate: '2024-05-11',
     lastYearCount: 12,
   })),
-  member('newcomer', '올해의 발견', '올해 가입 12번 · A03 B01 C03 E02', () => ({
+  member('newcomer', '올해의 발견', '올해 가입 12회 · A03 B01 C03 E02', () => ({
     name: '하윤',
     seed: 3,
     dates: [3, 4, 5].flatMap((m) => [0, 1, 2, 3].map((n) => on(m, SAT, n))),
     partners: { count: 6, newThisYear: 6 },
   })),
-  member('race', '대회 중심', '대회 5번 · A02 · 3장', () => ({
+  member('race', '대회 중심', '대회 5회 · A02 · 3장', () => ({
     name: '지호',
     seed: 13,
     dates: [...RACE_DATES.slice(2, 7), on(3, SAT, 0), on(4, SAT, 1), on(5, THU, 0), on(6, SAT, 2), on(7, WED, 1)],
@@ -108,7 +108,7 @@ export const SCENARIOS: readonly Scenario[] = [
     firstDate: '2022-03-12',
     lastYearCount: 101,
   })),
-  member('crew', '러닝 크루원', 'A05 B04 C04 C01 · 4장', () => ({
+  member('crew', '달리기 크루원', 'A05 B04 C04 C01 · 4장', () => ({
     name: '채원',
     seed: 19,
     dates: [on(5, SAT, 0), on(5, SAT, 1), on(5, THU, 1), on(5, SAT, 3), RACE_DATES[5], RACE_DATES[6]],

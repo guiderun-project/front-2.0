@@ -3,7 +3,7 @@ import type { Slide, StepId } from '../types';
 export const STEP_LABEL: Record<StepId, string> = {
   intro: '시작',
   analyzing: '기록 분석 중',
-  together: '올해, 얼마나 달렸을까요?',
+  together: '얼마나 달렸을까요?',
   season: '언제 가장 많이 달렸을까요?',
   connections: '올해는 누구와 달렸을까요?',
   tenure: '선택 장표',

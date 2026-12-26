@@ -20,7 +20,7 @@ const NUMERIC_FIELDS: { key: NumericKey; label: string }[] = [
   { key: 'n', label: '처음 만난 파트너 N' },
   { key: 'q', label: '두 번 이상 Q' },
   { key: 'c', label: '최다 동반 C' },
-  { key: 'f', label: '첫 러닝 동반 F' },
+  { key: 'f', label: '첫 달리기 동반 F' },
 ];
 
 type DevPanelProps = {

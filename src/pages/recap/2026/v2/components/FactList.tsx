@@ -1,7 +1,7 @@
 import styled from '@emotion/styled';
 import type { ReactElement, ReactNode } from 'react';
 
-import { RECAP_COLOR, RECAP_FONT, RECAP_POINT_FONT } from '../palette';
+import { RECAP_COLOR, RECAP_FONT } from '../palette';
 
 /** '항목 — 값' 만 보여주는 단순한 목록. 그래프·달력 대신 글로 읽히게 한다. */
 export const FactList = ({ items }: { items: { label: string; value: ReactNode }[] }): ReactElement => (
@@ -37,6 +37,8 @@ const List = styled.ul(({ theme }) => ({
     textAlign: 'left',
     wordBreak: 'keep-all',
   },
+  // 항목명은 값보다 한 단계 얇게
+  '& li > span': { fontWeight: 500 },
   '& li + li': { borderTop: `1px solid ${RECAP_COLOR.line}` },
-  '& b': { fontFamily: RECAP_POINT_FONT, letterSpacing: 0, fontSize: theme.pxToRem(18), textAlign: 'right' },
+  '& b': { fontFamily: RECAP_FONT, fontSize: theme.pxToRem(18), textAlign: 'right' },
 }));

@@ -1,18 +1,21 @@
 import { buildCard } from '../config/cards';
-import type { CardId, RecapGlobalStats, RunnerCard } from '../types';
+import { THRESHOLDS } from '../config/thresholds';
+import type { CardId, RecapGlobalStats, Role, RunnerCard } from '../types';
 import type { Stats } from './stats';
 
 type Rule = [CardId, (s: Stats, g: RecapGlobalStats) => boolean];
+
+const limit = (s: Stats) => THRESHOLDS[s.member.role];
 
 const first = (rules: Rule[], s: Stats, g: RecapGlobalStats, excluded?: CardId | null): CardId | null =>
   rules.find(([id, test]) => id !== excluded && test(s, g))?.[0] ?? null;
 
 /** D01. 위에서 처음 충족하는 후보를 발급한다. */
 const PARTICIPATION: Rule[] = [
-  ['A00', (s, g) => g.participantCount >= 2 && s.a >= g.maxAttendance],
+  ['A00', (s, g) => g.participantCount >= 2 && s.a >= g.maxAttendance[s.member.role]],
   ['A01', (s, g) => s.a >= 10 && s.a >= g.topTenMin[s.member.role]],
-  ['A02', (s) => s.r >= 3],
-  ['A03', (s) => s.t >= 10],
+  ['A02', (s) => s.r >= limit(s).race],
+  ['A03', (s) => s.t >= limit(s).training],
   ['A04', (s) => s.firstRaceThisYear],
   ['A08', (s) => s.allEvening],
   ['A09', (s) => s.secondGap !== null && s.secondGap >= 1 && s.secondGap <= 30],
@@ -24,7 +27,7 @@ const PARTICIPATION: Rule[] = [
 
 /** D02 */
 const PATTERN: Rule[] = [
-  ['B01', (s) => s.w >= 5],
+  ['B01', (s) => s.w >= limit(s).weeks],
   ['B02', (s) => s.weekday.unique && s.weekday.count >= 8 && s.weekday.count / s.a >= 0.5],
   ['B03', (s) => s.sc === 4],
   ['B04', (s) => s.topSeasons.length === 1 && s.seasons[s.topSeasons[0]] >= 3 && s.seasons[s.topSeasons[0]] / s.a >= 0.6],
@@ -32,19 +35,20 @@ const PATTERN: Rule[] = [
   ['B06', (s) => s.h === 1],
 ];
 
-const isNewRunnerMate = (s: Stats) => s.f >= 3;
+const isNewRunnerMate = (s: Stats) => s.f >= limit(s).firstRun;
 const isDuo = (s: Stats) => s.duo !== null;
-const isBuddy = (s: Stats) => s.c >= 3;
+const isBuddy = (s: Stats) => s.c >= limit(s).buddy;
 
 /** D03. P 를 확인할 수 없으면 F05 로 대신한다. */
 const RELATION: Rule[] = [
   ['F05', (s) => s.p === null],
   ['C01', isNewRunnerMate],
   ['C02', isDuo],
-  ['C03', (s) => s.n >= 5 && s.n / (s.p ?? 1) >= 0.8],
-  ['C04', (s) => (s.p ?? 0) >= 5],
+  ['C03', (s) => s.n >= limit(s).newPartners && s.n / (s.p ?? 1) >= 0.8],
+  ['C04', (s) => (s.p ?? 0) >= limit(s).partners],
   ['C05', isBuddy],
-  ['C06', (s) => (s.p ?? 0) >= 2 && (s.p ?? 0) <= 4],
+  // 앞의 관계 카드에 해당하지 않는 파트너 2명 이상은 모두 여기서 받는다.
+  ['C06', (s) => (s.p ?? 0) >= 2],
   ['C07', (s) => s.p === 1],
   ['C08', (s) => s.p === 0],
 ];
@@ -89,11 +93,11 @@ const SPECIAL = new Set<CardId>(['A00', 'A01', 'A02', 'A03', 'A04', 'A07', 'A08'
  * 특별 조건 카드 중 충족률이 가장 낮은 카드. 동률은 특별한 인연 → 관계 → 패턴 → 참여 → 기간,
  * 해당하는 카드가 없으면 D01 카드.
  */
-const pickRepresentative = ({ d01, d02, d03, d04 }: Picks, g: RecapGlobalStats): CardId => {
+const pickRepresentative = ({ d01, d02, d03, d04 }: Picks, rates: RecapGlobalStats['cardRates'][Role]): CardId => {
   const special = d04?.startsWith('C') ? d04 : null;
   const period = d04?.startsWith('E') ? d04 : null;
   const ordered = [special, d03, d02, d01, period].filter((id): id is CardId => id !== null && SPECIAL.has(id));
-  const rate = (id: CardId) => g.cardRates[id] ?? 1;
+  const rate = (id: CardId) => rates[id] ?? 1;
   return ordered.reduce<CardId | null>((best, id) => (best === null || rate(id) < rate(best) ? id : best), null) ?? d01;
 };
 
@@ -101,7 +105,7 @@ const pickRepresentative = ({ d01, d02, d03, d04 }: Picks, g: RecapGlobalStats):
 export const issueCards = (s: Stats, g: RecapGlobalStats): RunnerCard[] => {
   if (s.a === 0) return [buildCard(pickNonParticipant(s), s, g, true)];
   const picks = pickParticipant(s, g);
-  const representative = pickRepresentative(picks, g);
+  const representative = pickRepresentative(picks, g.cardRates[s.member.role]);
   const ids = [picks.d01, picks.d02, picks.d03, picks.d04].filter((id): id is CardId => id !== null);
   return [representative, ...ids.filter((id) => id !== representative)].map((id, index) =>
     buildCard(id, s, g, index === 0),

@@ -10,11 +10,11 @@ import type { StepProps } from './types';
 export const IntroStep = ({ onNext }: StepProps): ReactElement => (
   <>
     <StepContent>
-      <Kicker>올해 나는 어떤 러너였을까요?</Kicker>
+      <Kicker>나는 어떤 러너였을까요?</Kicker>
       <Title data-step-heading="" tabIndex={-1}>
         2026 가이드런
         <br />
-        연말결산
+        돌아보기
       </Title>
       <Description>
         GrP에서 함께 달렸던 순간을 돌아보고

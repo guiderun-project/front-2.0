@@ -1,10 +1,13 @@
 import styled from '@emotion/styled';
+import { useContext } from 'react';
 import type { ReactElement, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { HiddenText } from '@/components';
 import { HIGH_CONTRAST_SELECTOR, highContrastBoundary } from '@/styles/highContrastStyles';
 import { RECAP_COLOR, RECAP_FONT, RECAP_POINT_FONT } from '../palette';
 import { popIn, useCountUp } from './motion';
+import { FooterSlotContext } from './footerSlot';
 import { SnowDrift } from './SnowDrift';
 
 /** 작은 화면(iPhone SE 급)에서 한 화면에 담기 위한 조건 */
@@ -45,12 +48,18 @@ const Footer = styled.footer(({ theme }) => ({
 }));
 
 /** 하단 버튼 영역. 진행할수록 버튼 위에 눈이 쌓인다. */
-export const StepFooter = ({ children }: { children: ReactNode }): ReactElement => (
-  <Footer>
-    <SnowDrift />
-    {children}
-  </Footer>
-);
+export const StepFooter = ({ children }: { children: ReactNode }): ReactElement | null => {
+  const slot = useContext(FooterSlotContext);
+  if (!slot) return null;
+
+  return createPortal(
+    <Footer>
+      <SnowDrift />
+      {children}
+    </Footer>,
+    slot,
+  );
+};
 
 /** 서비스 배지처럼 연한 브랜드 면의 알약 라벨 */
 export const Eyebrow = styled.p(({ theme }) => ({
@@ -237,14 +246,14 @@ const Stats = styled.dl(({ theme }) => ({
   borderBottom: `1px dashed ${RECAP_COLOR.line}`,
   '& > div + div': { borderLeft: `1px dashed ${RECAP_COLOR.line}` },
   '& dt': { fontSize: theme.pxToRem(14), color: RECAP_COLOR.muted },
-  '& dd': { margin: 0, fontFamily: RECAP_POINT_FONT, letterSpacing: 0, fontWeight: 700, fontSize: theme.pxToRem(22) },
+  '& dd': { margin: 0, fontFamily: RECAP_FONT, fontWeight: 700, fontSize: theme.pxToRem(22) },
 }));
 
-/** 다음 화면으로 넘어가는 버튼. 화살표는 장식이라 읽지 않는다. */
+/** 다음 화면으로 넘어가는 버튼 */
 export const NextButton = ({ children, onClick }: { children: ReactNode; onClick: () => void }): ReactElement => (
-  <Next onClick={onClick} type="button">
+  <PrimaryButton onClick={onClick} type="button">
     {children}
-  </Next>
+  </PrimaryButton>
 );
 
 /** 기록 화면의 [이전][다음] */
@@ -263,7 +272,3 @@ const NavRow = styled.div(({ theme }) => ({
   alignItems: 'stretch',
   gap: theme.spacing.md,
 }));
-
-const Next = styled(PrimaryButton)({
-  '&::after': { content: '"→" / ""' },
-});

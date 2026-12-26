@@ -48,25 +48,28 @@ export const EVENT_DATES: readonly string[] = allDaysOf2026().filter(
 
 const monthlyMeetings = Array.from({ length: 12 }, (_, i) => EVENT_DATES.filter((date) => getMonth(date) === i + 1).length);
 
-/** 화면 확인용 가짜 전체 기록. 카드 충족률은 기획서 12장의 발급 인원을 참여자 274명으로 나눈 값이다. */
+const MOCK_CARD_RATES = Object.fromEntries(
+  Object.entries({
+    A00: 1, A01: 28, A02: 24, A03: 25, A04: 36, A07: 41, A08: 39, A09: 34, A10: 42,
+    B01: 56, B02: 21, B03: 8, B04: 37, C01: 19, C02: 76, C03: 31, C04: 26, C05: 19, E01: 29, E02: 11,
+  }).map(([id, count]) => [id, count / 274]),
+);
+
+/** 화면 확인용 가짜 전체 기록. */
 export const MOCK_GLOBAL_STATS: RecapGlobalStats = {
   eventCount: EVENT_DATES.length,
   monthlyMeetings,
   matchedRunnerCount: 262,
   matchingCount: 1365,
   participantCount: 274,
-  maxAttendance: 142,
+  maxAttendance: { vi: 142, guide: 150 },
   topTenMin: { vi: 49, guide: 20 },
   newRunnerCount: 138,
   joinedThisYearCount: 298,
   memberCount: 810,
   hasRecruitingEvent: true,
-  cardRates: Object.fromEntries(
-    Object.entries({
-      A00: 1, A01: 28, A02: 24, A03: 25, A04: 36, A07: 41, A08: 39, A09: 34, A10: 42,
-      B01: 56, B02: 21, B03: 8, B04: 37, C01: 19, C02: 76, C03: 31, C04: 26, C05: 19, E01: 29, E02: 11,
-    }).map(([id, count]) => [id, count / 274]),
-  ),
+  // 가짜 값이라 두 집단에 같은 비율을 쓴다.
+  cardRates: { guide: MOCK_CARD_RATES, vi: MOCK_CARD_RATES },
 };
 
 /** month 월의 weekday(0=일) 모임 중 nth 번째(0부터) 날짜 */

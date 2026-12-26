@@ -4,7 +4,7 @@ import { useState, type CSSProperties, type ReactElement, type ReactNode } from 
 
 import { HIGH_CONTRAST_SELECTOR, highContrastBoundary } from '@/styles/highContrastStyles';
 
-import { PANEL, RECAP_COLOR, RECAP_NUMBER_FONT } from '../palette';
+import { PANEL, RECAP_COLOR } from '../palette';
 import { ArtToneContext } from './artTone';
 import { GRAIN_TILE, makeGrainTile } from './grainTile';
 import { SHORT_SCREEN } from './ui';
@@ -53,8 +53,11 @@ export const RecapPanel = ({ title, label, heading, art, chart = false, children
 
 export const PanelNumber = styled.p(({ theme }) => ({
   margin: 0,
-  fontFamily: RECAP_NUMBER_FONT, letterSpacing: 0,
-  fontWeight: 400,
+  // 큰 숫자는 페이퍼로지. 올라가는 동안 폭이 흔들리지 않게 고정폭 숫자를 쓴다.
+  fontFamily: "'PaperlogyNumber', sans-serif",
+  fontVariantNumeric: 'tabular-nums',
+  letterSpacing: '-0.02em',
+  fontWeight: 700,
   // "1,364일" 처럼 긴 값도 375px 폭에서 한 줄에 들어가는 크기
   fontSize: theme.pxToRem(51),
   lineHeight: 1,

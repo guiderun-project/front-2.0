@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 
 import { HiddenText } from '@/components';
 
-import { RECAP_NUMBER_FONT } from '../palette';
+import { RECAP_FONT } from '../palette';
 import type { Slide } from '../types';
 
 const BAR_MAX = 72;
@@ -30,7 +30,11 @@ export const MonthChart = ({ values, highlight, caption, unit }: NonNullable<Sli
               {isTop ? ', 강조' : ''}
             </HiddenText>
             {/* 0인 달은 막대와 숫자를 비우고 월 이름만 둔다 */}
-            <Count aria-hidden="true" style={{ animationDelay: `${month * STAGGER_MS + 300}ms` }}>
+            {/* 횟수는 강조한 달에만 적는다. 나머지는 자리만 지켜 막대 높이를 맞춘다. */}
+            <Count
+              aria-hidden="true"
+              style={{ animationDelay: `${month * STAGGER_MS + 300}ms`, visibility: isTop ? 'visible' : 'hidden' }}
+            >
               {count || '\u00a0'}
             </Count>
             <Bar
@@ -79,8 +83,7 @@ const Column = styled.li({
 });
 
 const Count = styled.span({
-  fontFamily: RECAP_NUMBER_FONT,
-  letterSpacing: 0,
+  fontFamily: RECAP_FONT,
   fontSize: '0.75rem',
   lineHeight: 1.5,
   animation: `${appear} 300ms both`,

@@ -31,6 +31,21 @@ describe('카드 발급', () => {
     expect(issueCards(stats, global)).toHaveLength(d04 ? 4 : 3);
   });
 
+  it('시각장애 러너는 횟수·인원 카드의 기준이 더 높다', () => {
+    const { stats, global } = run('crew');
+    const asVi = { ...stats, member: { ...stats.member, role: 'vi' as const } };
+    // 파트너 5명·첫 참여자 3명은 가이드 러너 기준만 넘는다.
+    expect(pickParticipant(stats, global)).toMatchObject({ d03: 'C04', d04: 'C01' });
+    expect(pickParticipant(asVi, global)).toMatchObject({ d03: 'C06', d04: null });
+  });
+
+  it('순위 카드는 같은 집단의 최다 참여와 비교한다', () => {
+    const { stats, global } = run('top');
+    const asGuide = { ...stats, member: { ...stats.member, role: 'guide' as const } };
+    expect(pickParticipant(stats, global).d01).toBe('A00');
+    expect(pickParticipant(asGuide, global).d01).toBe('A01');
+  });
+
   it.each([
     ['np-past', 'F04'],
     ['np-new', 'F06'],

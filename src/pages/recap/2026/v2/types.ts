@@ -59,7 +59,7 @@ export type RecapGlobalStats = {
   matchingCount: number;
   participantCount: number;
   /** 참여 횟수 공동 1위의 횟수 */
-  maxAttendance: number;
+  maxAttendance: Record<Role, number>;
   /** 역할별 상위 10%에 드는 최저 참여 횟수 */
   topTenMin: Record<Role, number>;
   /** NR, JN, MN */
@@ -68,7 +68,7 @@ export type RecapGlobalStats = {
   memberCount: number;
   hasRecruitingEvent: boolean;
   /** 카드별 원조건 충족률. 대표 카드 선정에 쓴다. */
-  cardRates: Partial<Record<CardId, number>>;
+  cardRates: Record<Role, Partial<Record<CardId, number>>>;
 };
 
 export type RecapSession = { kind: 'guest' } | { kind: 'member'; user: Member };

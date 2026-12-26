@@ -12,22 +12,22 @@ const togetherSlide = (s: Stats, g: RecapGlobalStats, card: CardId): Slide => {
   const { name, role, lastYearCount, firstDate } = s.member;
   const firstMonth = getMonth(firstDate ?? '2026-01-01');
   const second: Partial<Record<CardId, string>> = {
-    A00: `그중 ${name}님이 가장 많이 함께했어요.`,
-    A01: `${name}님은 ${ROLE_LABEL[role]} 중 참여 횟수 상위 10%예요.`,
+    A00: `${name}님은 ${ROLE_LABEL[role]} 기준 참여 1위예요.`,
+    A01: `${name}님은 ${ROLE_LABEL[role]} 기준 참여 상위 10%예요.`,
     A04: `${name}님은 올해 첫 대회를 달렸어요.`,
     A08: `${name}님은 저녁 모임에서 함께 달렸어요.`,
     A09: `${name}님은 첫 모임 ${s.secondGap}일 뒤에 다시 달렸어요.`,
     A07: `${name}님의 첫 모임은 ${firstMonth}월이었어요.`,
-    A10: `${name}님은 지난해 ${lastYearCount}번에 이어 올해도 함께 달렸어요.`,
+    A10: `${name}님은 지난해 ${lastYearCount}회에 이어 올해도 함께 달렸어요.`,
   };
   return {
     id: 'together',
-    title: '올해, 얼마나\n달렸을까요?',
-    intro: `2026년, 가이드런에서는 총 ${g.eventCount}번의 모임이 열렸어요. ${second[card] ?? `그중 ${name}님은 ${s.a}번 함께 달렸어요.`}`,
-    heading: `${name}님이 올해 달린 횟수`,
+    title: '얼마나\n달렸을까요?',
+    intro: `2026년, 가이드런에서는 총 ${g.eventCount}회의 모임이 열렸어요. ${second[card] ?? `그중 ${name}님은 ${s.a}회 함께 달렸어요.`}`,
+    heading: `${name}님이 2026년에 달린 횟수`,
     art: 'pair',
-    number: { value: s.a, suffix: '번' },
-    bottom: [stat('훈련', `${s.t}번`), stat('대회', `${s.r}번`)],
+    number: { value: s.a, suffix: '회' },
+    bottom: [stat('훈련', `${s.t}회`), stat('대회', `${s.r}회`)],
     bottomStyle: 'pair',
   };
 };
@@ -66,10 +66,10 @@ const seasonSlide = (s: Stats, card: CardId): Slide => {
         : stat(
             '내가 가장 많이 참여한 달',
             s.peakMonths.length === 1
-              ? `${month}월 · ${s.peak}번`
+              ? `${month}월 · ${s.peak}회`
               : s.peakMonths.length <= 3
-                ? `${monthList}월 · 각 ${s.peak}번`
-                : `${s.peakMonths.length}개 달 · 각 ${s.peak}번`,
+                ? `${monthList}월 · 각 ${s.peak}회`
+                : `${s.peakMonths.length}개 달 · 각 ${s.peak}회`,
           );
 
   const streak =
@@ -81,9 +81,9 @@ const seasonSlide = (s: Stats, card: CardId): Slide => {
       : null;
   const top = tops[0] ?? 'spring';
   const evidence: Partial<Record<CardId, CardStat>> = {
-    B02: stat('가장 자주 달린 요일', `${s.weekday.label} (${s.weekday.count}번)`),
+    B02: stat('가장 자주 달린 요일', `${s.weekday.label} (${s.weekday.count}회)`),
     B03: stat('함께 달린 계절', '4계절'),
-    B04: stat('가장 많이 달린 계절', `${SEASON_LABEL[top]} (${s.seasons[top]}번, ${Math.round((s.seasons[top] / Math.max(1, s.a)) * 100)}%)`),
+    B04: stat('가장 많이 달린 계절', `${SEASON_LABEL[top]} (${s.seasons[top]}회, ${Math.round((s.seasons[top] / Math.max(1, s.a)) * 100)}%)`),
     B05: stat('함께 달린 달', `${s.h}개월`),
   };
   const own = evidence[card];
@@ -95,7 +95,7 @@ const seasonSlide = (s: Stats, card: CardId): Slide => {
     intro,
     heading: `${name}님의 월별 참여 횟수`,
     art,
-    chart: { values: s.months, highlight, caption: '월별 참여 횟수', unit: '번' },
+    chart: { values: s.months, highlight, caption: '월별 참여 횟수', unit: '회' },
     bottom: row2 ? [row1, row2] : [row1],
     bottomStyle: 'list',
   };
@@ -115,23 +115,23 @@ const leaderSentence = (s: Stats): string | null => {
   const [first, second] = s.leaders;
   if (!first) return null;
   if (s.p === 1) {
-    if (!first.name) return `한 파트너와 ${s.c}번 함께 달렸어요.`;
-    return s.c === 1 ? `올해의 파트너는 ${first.name}님이에요.` : `올해의 파트너는 ${first.name}님, ${s.c}번 함께했어요.`;
+    if (!first.name) return `한 파트너와 ${s.c}회 함께 달렸어요.`;
+    return s.c === 1 ? `올해의 파트너는 ${first.name}님이에요.` : `올해의 파트너는 ${first.name}님, ${s.c}회 함께했어요.`;
   }
   if (s.c < 2) return null;
-  if (s.leaders.length >= 3) return `파트너 ${s.leaders.length}명과 각각 ${s.c}번씩 함께했어요.`;
+  if (s.leaders.length >= 3) return `파트너 ${s.leaders.length}명과 각각 ${s.c}회씩 함께했어요.`;
   if (s.leaders.length === 2) {
     return first.name && second.name
-      ? `${first.name}님, ${second.name}님과 각각 ${s.c}번씩 함께했어요.`
-      : `파트너 2명과 각각 ${s.c}번씩 함께했어요.`;
+      ? `${first.name}님, ${second.name}님과 각각 ${s.c}회씩 함께했어요.`
+      : `파트너 2명과 각각 ${s.c}회씩 함께했어요.`;
   }
-  return first.name ? `가장 많이 함께한 파트너는 ${first.name}님, ${s.c}번이에요.` : `한 파트너와 ${s.c}번 함께 달렸어요.`;
+  return first.name ? `가장 많이 함께한 파트너는 ${first.name}님, ${s.c}회예요.` : `한 파트너와 ${s.c}회 함께 달렸어요.`;
 };
 
 const duoSentence = (s: Stats): string => {
   const duo = s.duo;
-  if (!duo?.name) return `한 파트너와 ${(duo?.training ?? 0) + (duo?.race ?? 0)}번 함께 달렸어요.`;
-  return `${duo.name}님과 훈련 ${duo.training}번, 대회 ${duo.race}번을 함께했어요.`;
+  if (!duo?.name) return `한 파트너와 ${(duo?.training ?? 0) + (duo?.race ?? 0)}회 함께 달렸어요.`;
+  return `${duo.name}님과 훈련 ${duo.training}회, 대회 ${duo.race}회를 함께했어요.`;
 };
 
 const connectionsSlide = (s: Stats, g: RecapGlobalStats, { d03, d04 }: Picks): Slide => {
@@ -143,9 +143,9 @@ const connectionsSlide = (s: Stats, g: RecapGlobalStats, { d03, d04 }: Picks): S
       ...base,
       intro: `올해 GrP에서는 ${num(g.matchedRunnerCount)}명의 러너가 함께 매칭됐어요.`,
       heading: 'GrP 전체 기록',
-      number: { value: g.matchingCount, suffix: '번' },
+      number: { value: g.matchingCount, suffix: '회' },
       note: '올해 서로의 파트너가 된 횟수예요.',
-      bottom: [s.p === 0 ? stat('올해 모임 참여', `${s.a}번`) : stat('가이드런을 만난 지', `${num(s.sday)}일째`)],
+      bottom: [s.p === 0 ? stat('올해 모임 참여', `${s.a}회`) : stat('가이드런을 만난 지', `${num(s.sday)}일째`)],
     };
   }
 
@@ -153,18 +153,19 @@ const connectionsSlide = (s: Stats, g: RecapGlobalStats, { d03, d04 }: Picks): S
     d04 === 'C02' || d04 === 'C05'
       ? null
       : d03 === 'C01'
-        ? `그중 ${s.f}명은 GrP에서 첫 러닝이었어요.`
+        ? `그중 ${s.f}명은 GrP에서 첫 달리기였어요.`
         : d03 === 'C02'
           ? duoSentence(s)
           : null;
 
   return {
     ...base,
-    intro: [`올해 ${num(g.matchedRunnerCount)}명의 러너가 ${num(g.matchingCount)}번 매칭됐어요.`, second].filter(Boolean).join(' '),
+    intro: [`올해 ${num(g.matchedRunnerCount)}명의 러너가 ${num(g.matchingCount)}회 매칭됐어요.`, second].filter(Boolean).join(' '),
     heading: `${name}님과 함께 달린 파트너`,
     number: { value: s.p, suffix: '명' },
     bottom: [
-      ...(s.n > 0 ? [stat('올해 처음 만난', `${s.n}명`)] : []),
+      // 왼쪽 칸은 0이 아닌 것 하나만: 처음 만난 → 두 번 이상 만난
+      ...(s.n > 0 ? [stat('올해 처음 만난', `${s.n}명`)] : s.q > 0 ? [stat('두 번 이상 만난', `${s.q}명`)] : []),
       stat('올해 가장 많이 만난 파트너', topPartnerName(s)),
     ],
   };
@@ -189,7 +190,7 @@ const tenureSlide = (s: Stats, card: CardId): Slide => {
       intro:
         card === 'E01'
           ? `${name}님의 첫 모임은 ${formatFullDateKo(first)}이었어요. 올해로 ${s.y}년째예요.`
-          : `${name}님의 첫 모임은 ${formatDateKo(first)}이었어요. 올해 ${s.a}번 함께 달렸어요.`,
+          : `${name}님의 첫 모임은 ${formatDateKo(first)}이었어요. 올해 ${s.a}회 함께 달렸어요.`,
       heading: `${name}님이 가이드런과 함께한 시간`,
       art: 'clock',
       number: { value: s.fday, suffix: '일째' },
@@ -210,14 +211,14 @@ const tenureSlide = (s: Stats, card: CardId): Slide => {
       title: '특별한 인연',
       intro: duo?.name ? `${duo.name}님과 올해 훈련과 대회를 함께했어요.` : '한 파트너와 올해 훈련과 대회를 함께했어요.',
       heading: '같은 파트너와 함께 달린 횟수',
-      number: { value: training + race, suffix: '번' },
-      bottom: [stat('훈련', `${training}번`), stat('대회', `${race}번`)],
+      number: { value: training + race, suffix: '회' },
+      bottom: [stat('훈련', `${training}회`), stat('대회', `${race}회`)],
     };
   }
   if (card === 'C01') {
     return {
       ...relation,
-      title: '누군가의 첫 러닝',
+      title: '누군가의 첫 달리기',
       intro: '올해 처음 가이드런에 온 러너들이 있어요.',
       heading: `${name}님과 첫 가이드런을 함께한 러너`,
       number: { value: s.f, suffix: '명' },
@@ -229,7 +230,7 @@ const tenureSlide = (s: Stats, card: CardId): Slide => {
     title: '특별한 인연',
     intro: leaderSentence(s) ?? '',
     heading: '한 파트너와 가장 많이 함께 달린 횟수',
-    number: { value: s.c, suffix: '번' },
+    number: { value: s.c, suffix: '회' },
     bottom: s.q > 0 ? [stat('두 번 이상 함께한 파트너', `${s.q}명`)] : [],
   };
 };
@@ -247,16 +248,16 @@ export const communitySlide = (g: RecapGlobalStats): Slide => {
   return {
     id: 'community',
     title: '올해의 가이드런',
-    intro: `올해 가이드런에서는 ${num(g.matchingCount)}번 매칭되어 함께 달렸어요.`,
+    intro: `올해 가이드런에서는 ${num(g.matchingCount)}회 매칭되어 함께 달렸어요.`,
     heading: 'GrP 전체 기록',
     art: 'calendar',
     chart: {
       values: g.monthlyMeetings,
       highlight: ALL_MONTHS.filter((month) => g.monthlyMeetings[month - 1] === max),
       caption: '월별 모임 수',
-      unit: '번',
+      unit: '회',
     },
-    bottom: [stat('올해 열린 모임', `${g.eventCount}번`), stat('올해 처음 달린 러너', `${num(g.newRunnerCount)}명`)],
+    bottom: [stat('올해 열린 모임', `${g.eventCount}회`), stat('올해 처음 달린 러너', `${num(g.newRunnerCount)}명`)],
     bottomStyle: 'list',
   };
 };
@@ -273,7 +274,7 @@ export const mineSlide = (s: Stats, g: RecapGlobalStats): Slide => {
       title: '우리가 함께한 기록',
       intro: firstDate ? `${yearMonth(firstDate)}, 가이드런에서 처음 함께 달렸어요.` : '가이드런에서 함께 달린 기록이 있어요.',
       heading: `지금까지 ${name}님이 함께 달린 횟수`,
-      number: { value: lifetimeCount, suffix: '번' },
+      number: { value: lifetimeCount, suffix: '회' },
       bottom: [
         ...(lifetimePartners > 0 ? [stat('함께한 파트너', `${lifetimePartners}명`)] : []),
         stat('만난 지', `${num(s.sday)}일째`),

@@ -1,6 +1,7 @@
 import { css } from '@emotion/react';
 
 import headingMedium from './assets/Paperlogy-5Medium.ttf';
+import mainBold from './assets/Paperlogy-7Bold.ttf';
 import introTitle from './assets/Paperlogy-8ExtraBold.ttf';
 import mainNumber from './assets/Galmuri11.ttf';
 import heading from './assets/Mona12TextKR.ttf';
@@ -26,6 +27,13 @@ export const recapFontFaces = css`
     font-family: 'PaperlogyHeading';
     src: url(${headingMedium}) format('truetype');
     font-weight: 500;
+    font-display: swap;
+  }
+  /* 데이터 화면의 큰 숫자 */
+  @font-face {
+    font-family: 'PaperlogyNumber';
+    src: url(${mainBold}) format('truetype');
+    font-weight: 700;
     font-display: swap;
   }
   /* 첫 화면의 큰 제목에만 쓰는 페이퍼로지 */
