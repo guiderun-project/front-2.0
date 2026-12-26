@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import styled from '@emotion/styled';
 import { useForm, useFormState, useWatch } from 'react-hook-form';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
-import { ANALYTICS_EVENT, trackEvent } from '@/api/core';
+import { ANALYTICS_EVENT, isApiError, trackEvent } from '@/api/core';
+import { programQueryKeys } from '@/api/queryKeys';
+import { api } from '@/api/services';
 import type { EventType } from '@/api/types';
 import { BottomSheet, Button, HiddenText, PageLayout } from '@/components';
+import { useAuth } from '@/contexts';
 import { APP_PATH } from '@/router/path';
 import { formatDateSrLabel } from '@/utils';
 
+import { ProgramPolicySheet } from '../components/ProgramPolicySheet';
+import { alertProgramSubmissionError, useProgramPolicySubmission } from '../hooks/useProgramPolicySubmission';
 import { EventForm } from '../form/EventForm';
 import { EVENT_FORM_MODES } from '../form/constants';
 import {
@@ -34,6 +40,8 @@ import { useEventCreateMutation } from './useEventCreateMutation';
 export const EventNewPage = (): ReactElement => {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
   const isInitialEntryRef = useRef(location.key === 'default');
   const [searchParams, setSearchParams] = useSearchParams();
   const [isBackConfirmOpen, setIsBackConfirmOpen] = useState(false);
@@ -63,7 +71,8 @@ export const EventNewPage = (): ReactElement => {
   const { dirtyFields, isDirty, touchedFields } = useFormState({
     control: form.control,
   });
-  const { createEvent, isCreatingEvent } = useEventCreateMutation({ eventType });
+  const { createEvent } = useEventCreateMutation({ eventType });
+  const programSubmission = useProgramPolicySubmission();
   // 시각적으로는 옆 필드 값이 바뀌는 것이 보이지만 스크린리더에는 전달되지
   // 않으므로, 자동 변경 사실을 상시 마운트 status 리전으로 안내한다.
   const { announce, announcedMessage } = useStatusAnnouncement();
@@ -218,7 +227,21 @@ export const EventNewPage = (): ReactElement => {
   };
 
   const handleSubmit = (values: EventFormValues) => {
-    createEvent(values);
+    const { programId } = values;
+    void programSubmission.start({
+      load: programId === null ? undefined : () => api.program.pendingGet(programId),
+      submit: (responses) => createEvent({ values, responses }),
+      onError: (error, fallback) => {
+        if (programId !== null && isApiError(error) &&
+            (error.status === 403 || error.errorCode === '2215')) {
+          form.resetField('programId');
+          void queryClient.invalidateQueries({
+            queryKey: programQueryKeys.manageable(user?.userId),
+          });
+        }
+        alertProgramSubmissionError(error, fallback);
+      },
+    });
   };
 
   if (!eventType) {
@@ -262,14 +285,26 @@ export const EventNewPage = (): ReactElement => {
         confirmOpen={isBackConfirmOpen}
         eventType={eventType}
         form={form}
-        isSubmitting={isCreatingEvent}
+        isSubmitting={programSubmission.isLocked}
         minEventDate={createdDate}
         mode={EVENT_FORM_MODES.CREATE}
+        showProgramField
         onBack={handleBack}
         onCancelBack={handleCancelBack}
         onConfirmBack={handleConfirmBack}
         onSubmit={handleSubmit}
       />
+      {programSubmission.sheet && (
+        <ProgramPolicySheet
+          key={programSubmission.sheet.revision}
+          policies={programSubmission.sheet.policies}
+          wasUpdated={programSubmission.sheet.wasUpdated}
+          isSubmitting={programSubmission.isBusy}
+          submitLabel="모임 만들기"
+          onClose={programSubmission.close}
+          onSubmit={programSubmission.confirm}
+        />
+      )}
       {/* 종료 시간·모집 마감일 자동 변경 안내용 상시 마운트 라이브 리전. */}
       <HiddenText role="status">{announcedMessage}</HiddenText>
     </PageLayout>

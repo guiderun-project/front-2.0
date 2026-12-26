@@ -50,7 +50,7 @@ export const SIGNUP_FIELD = {
   AGREEMENTS_TRAINING_SAFETY: 'agreements.trainingSafety',
 } as const satisfies Record<string, FieldPath<SignupFormValues>>;
 
-// 각 화면에서 "다음"으로 넘어가기 전에 검증할 필드. 선택 입력(snsId/id1365/partneredViName/record)은 제외한다.
+// 각 화면에서 "다음"으로 넘어가기 전에 검증할 필드. 선택 입력은 제외한다.
 export const SIGNUP_STEP_FIELDS: Record<
   SignupStepId,
   FieldPath<SignupFormValues>[]

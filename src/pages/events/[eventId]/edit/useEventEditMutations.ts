@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/api/core';
 import { api } from '@/api/services';
-import type { EventDetailResponse } from '@/api/types';
+import type { EventDetailResponse, EventProgramChange } from '@/api/types';
 import { useToast } from '@/components';
 import { APP_PATH } from '@/router/path';
 
@@ -25,13 +25,16 @@ export const useEventEditMutations = ({
   const { showToast } = useToast();
 
   const updateMutation = useMutation({
-    mutationFn: (values: EventFormValues) => {
+    mutationFn: ({ values, programChange }: {
+      values: EventFormValues;
+      programChange?: EventProgramChange;
+    }) => {
       return api.event.updatePatch({
         eventId,
-        body: createEventUpdateRequest({
-          eventType: event.eventType,
-          values,
-        }),
+        body: {
+          ...createEventUpdateRequest({ eventType: event.eventType, values }),
+          ...(programChange ? { programChange } : {}),
+        },
       });
     },
     onSuccess: () => {
@@ -49,9 +52,6 @@ export const useEventEditMutations = ({
           content: '모임 수정이 완료됐어요.',
         });
       }, 0);
-    },
-    onError: (error) => {
-      window.alert(getApiErrorMessage(error, '모임 수정에 실패했어요.'));
     },
   });
   const deleteMutation = useMutation({
@@ -77,7 +77,6 @@ export const useEventEditMutations = ({
   return {
     deleteEvent: deleteMutation.mutate,
     isDeletingEvent: deleteMutation.isPending,
-    isUpdatingEvent: updateMutation.isPending,
-    updateEvent: updateMutation.mutate,
+    updateEvent: updateMutation.mutateAsync,
   };
 };

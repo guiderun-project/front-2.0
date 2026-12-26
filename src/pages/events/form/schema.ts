@@ -129,6 +129,7 @@ export const createEventFormSchema = (
       recruitStartDate: dateValueSchema,
       recruitEndDate: dateValueSchema,
       name: requiredTextSchema,
+      programId: z.number().int().positive().nullable(),
       date: dateValueSchema,
       startTime: timeValueSchema,
       endTime: timeValueSchema,

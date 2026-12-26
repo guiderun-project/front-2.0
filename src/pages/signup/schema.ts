@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { RUNNER_TYPE, isRunningRecordComplete } from "@/constants";
+import { RUNNER_TYPE, getRunningRecordErrors } from "@/constants";
 import { BIRTH_DATE_ERROR_MESSAGE, PHONE_ERROR_MESSAGE } from "@/utils";
 
 // "YYYY.MM.DD" (formatBirthDateInput 출력 형식)
@@ -31,7 +31,7 @@ const timeValueSchema = z.object({
   seconds: z.string(),
 });
 
-// 폼 전체 스키마. 선택 입력(snsId/id1365/partneredViName/record/hopePrefs)은 빈 값을 허용하고,
+// 폼 전체 스키마. 선택 입력(snsId/id1365/partneredViName/hopePrefs)은 빈 값을 허용하고,
 // 단계 전환 시에는 SIGNUP_STEP_FIELDS 로 해당 단계 필드만 검증한다.
 export const signupSchema = z
   .object({
@@ -102,11 +102,15 @@ export const signupSchema = z
       });
     }
 
-    // 10KM 기록은 경험 유무와 무관하게 항상 필수. 시·분·초 6자리를 모두 입력해야 한다(0 허용).
-    if (!isRunningRecordComplete(values.record)) {
+    const recordErrors = getRunningRecordErrors(values.record);
+    if (recordErrors) {
+      // RHF에는 시·분·초 값을 가진 record 하나를 등록한다.
+      const message = recordErrors.errorText ??
+        Object.values(recordErrors.segmentErrors).filter(Boolean).join(" ");
+
       ctx.addIssue({
         code: "custom",
-        message: "10KM 러닝기록을 입력해주세요.",
+        message,
         path: ["record"],
       });
     }

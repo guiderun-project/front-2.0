@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import styled from '@emotion/styled';
 import { useNavigate } from 'react-router-dom';
 
-import type { RecruitStatus } from '@/api/types';
+import type { EventPermissions, RecruitStatus } from '@/api/types';
 import {
   BottomSheet,
   ConfirmPopup,
@@ -31,7 +31,7 @@ export type OrganizerGroupMenuAction = {
 
 type ManagementMenuSheetProps = {
   canExtractAttendanceList: boolean;
-  canManagePost: boolean;
+  permissions: EventPermissions;
   eventDate: string;
   eventId: number;
   eventName: string;
@@ -44,7 +44,7 @@ type ManagementMenuSheetProps = {
 
 export const ManagementMenuSheet = ({
   canExtractAttendanceList,
-  canManagePost,
+  permissions,
   eventDate,
   eventId,
   eventName,
@@ -71,13 +71,14 @@ export const ManagementMenuSheet = ({
     recruitStatus !== 'RECRUIT_UPCOMING' &&
     hasEventDateStarted(eventDate, currentTime);
   const shouldShowCloseRecruitmentAction =
-    canManagePost &&
+    permissions.canCloseRecruitment &&
     recruitStatus !== 'RECRUIT_CLOSE' &&
     recruitStatus !== 'RECRUIT_END';
   const shouldShowMatchingAction =
-    showOperationActions && recruitStatus !== 'RECRUIT_UPCOMING';
+    showOperationActions && permissions.canManageMatching && recruitStatus !== 'RECRUIT_UPCOMING';
   const shouldShowAttendanceAction =
     showOperationActions &&
+    permissions.canManageAttendance &&
     (isEventDateStarted ||
       recruitStatus === 'RECRUIT_CLOSE' ||
       recruitStatus === 'RECRUIT_END');
@@ -256,39 +257,39 @@ export const ManagementMenuSheet = ({
               </Text>
             </ManagementMenuItem>
           ) : null}
-          {canManagePost ? (
-            <>
-              <ManagementMenuItem
-                disabled={isManagementMutating}
-                type="button"
-                onClick={handleEdit}
-              >
-                <Icon
-                  aria-hidden={true}
-                  color="icon.secondary"
-                  icon="edit-lined"
-                  size={20}
-                />
-                <Text color="text.primary" font="body-m-m">
-                  모집 게시글 수정하기
-                </Text>
-              </ManagementMenuItem>
-              <ManagementMenuItem
-                disabled={isManagementMutating}
-                type="button"
-                onClick={handleDelete}
-              >
-                <Icon
-                  aria-hidden={true}
-                  color="icon.secondary"
-                  icon="trash-lined"
-                  size={20}
-                />
-                <Text color="text.primary" font="body-m-m">
-                  모집 게시글 삭제하기
-                </Text>
-              </ManagementMenuItem>
-            </>
+          {permissions.canEdit ? (
+            <ManagementMenuItem
+              disabled={isManagementMutating}
+              type="button"
+              onClick={handleEdit}
+            >
+              <Icon
+                aria-hidden={true}
+                color="icon.secondary"
+                icon="edit-lined"
+                size={20}
+              />
+              <Text color="text.primary" font="body-m-m">
+                모집 게시글 수정하기
+              </Text>
+            </ManagementMenuItem>
+          ) : null}
+          {permissions.canDelete ? (
+            <ManagementMenuItem
+              disabled={isManagementMutating}
+              type="button"
+              onClick={handleDelete}
+            >
+              <Icon
+                aria-hidden={true}
+                color="icon.secondary"
+                icon="trash-lined"
+                size={20}
+              />
+              <Text color="text.primary" font="body-m-m">
+                모집 게시글 삭제하기
+              </Text>
+            </ManagementMenuItem>
           ) : null}
           {canExtractAttendanceList ? (
             <ManagementMenuItem
