@@ -147,6 +147,7 @@ export const EventCapacityField = ({ value, counts, disabled, error, onApply }: 
                 controlRef={(input) => { controls.current[key] = input; }}
                 label={label}
                 aria-required={true}
+                autoComplete="off"
                 inputMode="numeric"
                 value={draft[key]}
                 trailing={<Text as="span" font="body-m-m">명</Text>}
@@ -155,7 +156,10 @@ export const EventCapacityField = ({ value, counts, disabled, error, onApply }: 
                   ? serverError.message
                   : attempted ? getError(key, counts?.[count]) : undefined}
                 onChange={(event) => {
-                  setDraft({ ...draft, [key]: event.target.value.trim() });
+                  const nextValue = event.target.value;
+                  if (!/^\d*$/.test(nextValue)) return;
+
+                  setDraft((previous) => ({ ...previous, [key]: nextValue }));
                   setServerError(undefined);
                 }}
               />
