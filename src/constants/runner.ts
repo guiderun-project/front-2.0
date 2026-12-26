@@ -64,14 +64,50 @@ export const TRAINING_RECORD_SR_LABELS: Record<
 };
 
 // 시/분/초 중 하나라도 입력되어 있으면 10KM 기록이 있다고 본다.
-export const hasRunningRecord = (record: TimeValue): boolean =>
+const hasRunningRecord = (record: TimeValue): boolean =>
   record.hours !== '' || record.minutes !== '' || record.seconds !== '';
 
-// 시·분·초가 모두 2자리(=6글자)로 채워졌는지. 부분 입력은 잘못된 값이라 완성 시점에만 그룹을 환산한다.
-export const isRunningRecordComplete = (record: TimeValue): boolean =>
-  record.hours.length === 2 &&
-  record.minutes.length === 2 &&
-  record.seconds.length === 2;
+type RunningRecordErrors =
+  | { errorText: string; segmentErrors?: never }
+  | { errorText?: never; segmentErrors: Partial<Record<keyof TimeValue, string>> };
+
+const getRecordSegmentError = (
+  value: string,
+  label: string,
+  maximum: number,
+): string | undefined => {
+  if (value === '') {
+    return `${label} 칸을 입력해주세요. 0인 경우에는 숫자 0을 입력해주세요.`;
+  }
+
+  if (!/^\d{1,2}$/.test(value) || Number(value) > maximum) {
+    return `${label} 칸에 0에서 ${maximum} 사이의 숫자를 입력해주세요.`;
+  }
+};
+
+export const getRunningRecordErrors = (
+  record: TimeValue,
+): RunningRecordErrors | undefined => {
+  if (!hasRunningRecord(record)) {
+    return { errorText: '10km 기록의 시, 분, 초를 각각 입력해주세요.' };
+  }
+
+  const segmentErrors = {
+    hours: getRecordSegmentError(record.hours, '시', 99),
+    minutes: getRecordSegmentError(record.minutes, '분', 59),
+    seconds: getRecordSegmentError(record.seconds, '초', 59),
+  };
+
+  if (Object.values(segmentErrors).some(Boolean)) {
+    return { segmentErrors };
+  }
+};
+
+// 검증을 통과한 10KM 기록을 API의 두 자리 시:분:초 형식으로 변환한다.
+export const formatRunningRecord = (record: TimeValue): string =>
+  [record.hours, record.minutes, record.seconds]
+    .map((value) => value.padStart(2, '0'))
+    .join(':');
 
 // TRAINING_RECORD_LABELS(10KM 기록 구간) 기준 그룹 상한(분, 이하 포함). 초과 시 D, 기록 없음은 E.
 const RUNNING_GROUP_MAX_MINUTES: Record<
@@ -110,10 +146,9 @@ const deriveRunningGroup = (
   return found?.group ?? 'D';
 };
 
-// 6자리(시·분·초)가 모두 채워진 기록만 그룹으로 환산한다.
-// 미완성이면 null을 반환해 호출부가 기존 그룹을 유지하게 한다.
+// 시·분·초를 모두 유효하게 입력한 기록만 그룹으로 환산한다.
 export const deriveRunningGroupIfComplete = (
   record: TimeValue,
   type: UserType,
 ): RunnerRecordGroup | null =>
-  isRunningRecordComplete(record) ? deriveRunningGroup(record, type) : null;
+  getRunningRecordErrors(record) ? null : deriveRunningGroup(record, type);

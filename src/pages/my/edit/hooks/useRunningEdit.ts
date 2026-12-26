@@ -8,16 +8,14 @@ import type { TimeValue } from '@/components';
 import { useAuth } from '@/contexts';
 import {
   deriveRunningGroupIfComplete,
-  hasRunningRecord,
-  isRunningRecordComplete,
+  formatRunningRecord,
+  getRunningRecordErrors,
   type RunnerRecordGroup,
 } from '@/constants';
 import { useMyPage } from '@/pages/my/hooks/useMyPage';
 import { myQueryKeys } from '@/pages/my/queryKeys';
 
 export const HOPE_PREFS_MAX_LENGTH = 100;
-
-export const RECORD_ERROR_MESSAGE = 'HH:MM:SS 형식으로 입력해주세요';
 
 const EMPTY_RECORD: TimeValue = { hours: '', minutes: '', seconds: '' };
 
@@ -32,18 +30,6 @@ const parseDetailRecord = (detailRecord: string | null): TimeValue => {
   }
 
   return { hours: match[1], minutes: match[2], seconds: match[3] };
-};
-
-/** 10KM 기록 입력을 회원가입과 동일한 API 전송용 "HH:MM:SS" 문자열로 만든다. 기록이 없으면 null. */
-const formatDetailRecord = (record: TimeValue): string | null => {
-  if (!hasRunningRecord(record)) {
-    return null;
-  }
-
-  const pad = (value: string) =>
-    (Number(value) || 0).toString().padStart(2, '0');
-
-  return `${pad(record.hours)}:${pad(record.minutes)}:${pad(record.seconds)}`;
 };
 
 type RunningEditFormValues = {
@@ -78,8 +64,6 @@ export const useRunningEdit = () => {
     setValues((prev) => ({ ...prev, [key]: value }));
   };
 
-  const detailRecord = formatDetailRecord(values.record);
-
   const isRecordDirty =
     values.record.hours !== initialValues.record.hours ||
     values.record.minutes !== initialValues.record.minutes ||
@@ -102,15 +86,7 @@ export const useRunningEdit = () => {
     },
   });
 
-  // 10KM 기록은 필수. 시·분·초 6자리를 모두 입력해야 한다(0 허용).
-  // 진입 시 기록이 비어 있어도(예: 가입 시 'E 기록없음' 선택) 에러로 보이지 않도록,
-  // 기록 필드가 초기값에서 바뀐 경우에만 에러를 노출한다. 저장을 시도한 뒤부터는
-  // 손대지 않은 빈 기록도 에러로 안내한다.
-  const isRecordComplete = isRunningRecordComplete(values.record);
-  const recordError =
-    (isRecordDirty || hasSubmitAttempted) && !isRecordComplete
-      ? RECORD_ERROR_MESSAGE
-      : undefined;
+  const recordErrors = getRunningRecordErrors(values.record);
 
   /**
    * 저장 시도 시점의 검증. 에러 노출을 켜고 유효 여부를 반환한다.
@@ -119,19 +95,19 @@ export const useRunningEdit = () => {
   const validate = (): boolean => {
     setHasSubmitAttempted(true);
 
-    return isRecordComplete;
+    return !recordErrors;
   };
 
   /** 러닝 정보를 저장한다. 성공하면 true, 실패하면 false 를 반환한다. */
   const submit = async (): Promise<boolean> => {
-    if (!isRecordComplete || isPending) {
+    if (recordErrors || isPending) {
       return false;
     }
 
     try {
       await mutateAsync({
         recordDegree: values.recordDegree,
-        detailRecord,
+        detailRecord: formatRunningRecord(values.record),
         hopePrefs: values.hopePrefs.trim() || null,
       });
 
@@ -146,7 +122,7 @@ export const useRunningEdit = () => {
     userType,
     setRecordDegree: (value: RunnerRecordGroup) =>
       setField('recordDegree', value),
-    // 6글자가 다 채워지면 러닝 그룹을 기록에 맞춰 동기화한다. (이후 수동 수정도 다음 기록 입력에 덮인다)
+    // 시·분·초를 모두 입력하면 러닝 그룹을 기록에 맞춰 동기화한다.
     setRecord: (value: TimeValue) =>
       setValues((prev) => ({
         ...prev,
@@ -155,7 +131,7 @@ export const useRunningEdit = () => {
           deriveRunningGroupIfComplete(value, userType) ?? prev.recordDegree,
       })),
     setHopePrefs: (value: string) => setField('hopePrefs', value),
-    recordError,
+    recordErrors: hasSubmitAttempted ? recordErrors : undefined,
     isDirty,
     isSubmitting: isPending,
     validate,
