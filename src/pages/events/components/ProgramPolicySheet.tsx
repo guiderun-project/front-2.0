@@ -9,7 +9,6 @@ import type {
   ProgramPolicySubmission,
 } from '@/api/types';
 import { BottomSheet, Button, HiddenText, Text } from '@/components';
-import { GUIDERUN_INQUIRY_URL } from '@/constants/inquiry';
 
 type ProgramPolicySheetProps = {
   policies: PendingProgramPolicies;
@@ -125,7 +124,7 @@ export const ProgramPolicySheet = ({
           </Text>
           {policies.items.some((item) => item.type === 'OPTIONAL_CONSENT') && (
             <Text as="p" color="text.secondary" font="body-m-m">
-              선택은 이 프로그램의 모든 회차에 적용돼요. 동의하지 않아도 참여할 수 있어요.
+              해당 프로그램 모든 회차에 적용돼요.
             </Text>
           )}
           {policies.items.map((item) => {
@@ -135,13 +134,13 @@ export const ProgramPolicySheet = ({
             return (
               <PolicyField key={item.policyVersionId} disabled={isSubmitting}>
                 <PolicyTitle as="legend" font="body-l-sb">
-                  {item.title}{item.type === 'OPTIONAL_CONSENT' ? ' (선택 동의)' : ''}
+                  {item.title}{item.type === 'OPTIONAL_CONSENT' ? ' (선택)' : ''}
                 </PolicyTitle>
                 <PolicyCopy as="p" color="text.secondary" font="body-m-m">
                   {item.summary}
                 </PolicyCopy>
-                <Button
-                  aria-label={`${item.title} 자세히 보기`}
+                <PolicyContentButton
+                  aria-label={`${item.title} 내용 보기`}
                   level="secondary"
                   size="s"
                   type="button"
@@ -153,8 +152,8 @@ export const ProgramPolicySheet = ({
                     setDetail(item);
                   }}
                 >
-                  자세히 보기
-                </Button>
+                  내용 보기
+                </PolicyContentButton>
                 <Choices>
                   {item.type === 'NOTICE' ? (
                     <Choice>
@@ -198,11 +197,6 @@ export const ProgramPolicySheet = ({
               </PolicyField>
             );
           })}
-          {policies.items.some((item) => item.type === 'OPTIONAL_CONSENT') && (
-            <InquiryLink href={GUIDERUN_INQUIRY_URL} target="_blank" rel="noopener noreferrer">
-              동의 철회 문의 (새 탭에서 열림)
-            </InquiryLink>
-          )}
         </Content>
       </div>
       {detail && (
@@ -252,6 +246,12 @@ const PolicyCopy = styled(Text)(({ theme }) => ({
   overflowWrap: 'anywhere',
 }));
 
+const PolicyContentButton = styled(Button)({
+  display: 'flex',
+  width: 'fit-content',
+  marginLeft: 'auto',
+});
+
 const Choices = styled.div(({ theme }) => ({
   display: 'flex',
   flexWrap: 'wrap',
@@ -269,9 +269,3 @@ const Choice = styled.label(({ theme }) => ({
   cursor: 'pointer',
 }));
 
-const InquiryLink = styled.a(({ theme }) => ({
-  ...theme.typography['body-s-m'],
-  color: theme.color.text.primary,
-  justifySelf: 'start',
-  textDecoration: 'underline',
-}));
