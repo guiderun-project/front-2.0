@@ -36,6 +36,11 @@ const FormDesignPage = lazy(() =>
     default: FormDesignPage,
   })),
 );
+const RecapPage = lazy(() =>
+  import('@/pages/recap/2026').then(({ RecapPage }) => ({
+    default: RecapPage,
+  })),
+);
 const IntroPage = lazy(() =>
   import('@/pages/intro').then(({ IntroPage }) => ({ default: IntroPage })),
 );
@@ -259,6 +264,15 @@ export const router = createBrowserRouter([
           'public',
           createRouteFallback('bg.subtle', 'gradient.bg.brand-main'),
           ROUTE_PAGE_TITLES.INTRO,
+        ),
+      },
+      {
+        path: 'recap/2026',
+        element: createLazyRouteElement(
+          RecapPage,
+          'public',
+          createRouteFallback('bg.subtle'),
+          ROUTE_PAGE_TITLES.RECAP_2026,
         ),
       },
       {

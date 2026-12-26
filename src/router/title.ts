@@ -9,6 +9,7 @@ export const ROUTE_PAGE_TITLES = {
   DESIGN: '디자인 시스템',
   DESIGN_FORM: '폼 디자인',
   MY: '마이페이지',
+  RECAP_2026: '2026 GrP 러너 유형 찾기',
   EVENT_SEARCH: '모임 검색',
   INTRO: '시작하기',
   OAUTH: '로그인 처리',

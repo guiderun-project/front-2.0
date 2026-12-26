@@ -17,6 +17,7 @@ export const APP_PATH = {
   EVENT_ATTENDANCE: (eventId: number | string) =>
     `/events/${eventId}/attendance`,
   EVENT_SUPPORT: '/events/supports',
+  RECAP_2026: '/recap/2026',
   MY: '/my',
   MY_EVENTS: '/my/events',
   MY_EDIT: '/my/edit',

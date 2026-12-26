@@ -37,6 +37,8 @@ export const ToastProvider = ({ children }: ToastProviderProps): ReactElement =>
       const id = nextToastIdRef.current + 1;
       nextToastIdRef.current = id;
 
+      const delay = options.duration ?? TOAST_CLOSE_DELAY_MS;
+
       clearToastTimers();
       setToast({ ...options, id, phase: 'visible' });
 
@@ -44,7 +46,7 @@ export const ToastProvider = ({ children }: ToastProviderProps): ReactElement =>
         removeTimerRef.current = window.setTimeout(() => {
           setToast((currentToast) => (currentToast?.id === id ? null : currentToast));
           removeTimerRef.current = null;
-        }, TOAST_CLOSE_DELAY_MS);
+        }, delay);
         return;
       }
 
@@ -53,12 +55,12 @@ export const ToastProvider = ({ children }: ToastProviderProps): ReactElement =>
           currentToast?.id === id ? { ...currentToast, phase: 'closing' } : currentToast,
         );
         closeTimerRef.current = null;
-      }, TOAST_CLOSE_DELAY_MS);
+      }, delay);
 
       removeTimerRef.current = window.setTimeout(() => {
         setToast((currentToast) => (currentToast?.id === id ? null : currentToast));
         removeTimerRef.current = null;
-      }, TOAST_CLOSE_DELAY_MS + TOAST_CLOSE_ANIMATION_MS);
+      }, delay + TOAST_CLOSE_ANIMATION_MS);
     },
     [clearToastTimers, shouldReduceMotion],
   );
