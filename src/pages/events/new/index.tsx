@@ -299,6 +299,7 @@ export const EventNewPage = (): ReactElement => {
         isSubmitting={programSubmission.isLocked}
         minEventDate={createdDate}
         mode={EVENT_FORM_MODES.CREATE}
+        submitCancelCount={programSubmission.cancelCount}
         showProgramField
         onBack={handleBack}
         onCancelBack={handleCancelBack}

@@ -323,6 +323,7 @@ export const EventEditPage = (): ReactElement => {
         isSubmitting={programSubmission.isLocked}
         mode={EVENT_FORM_MODES.EDIT}
         submitDisabled={!isValid}
+        submitCancelCount={programSubmission.cancelCount}
         onBack={handleBack}
         onCancelBack={handleCancelBack}
         onConfirmBack={handleConfirmBack}

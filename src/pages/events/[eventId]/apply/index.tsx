@@ -25,6 +25,7 @@ export const EventApplyPage = (): ReactElement => {
     isMyFormError,
     isMyFormReady,
     isSubmitting,
+    isSubmitLocked,
     isTrainingSafetyAgreementPending,
     isUserPermissionError,
     isUserPermissionReady,
@@ -137,7 +138,9 @@ export const EventApplyPage = (): ReactElement => {
         form={form}
         hasJustAgreedTrainingSafety={hasJustAgreedTrainingSafety}
         isEditMode={isEditMode}
+        isSubmitLocked={isSubmitLocked}
         isSubmitting={isSubmitting}
+        submitCancelCount={programSubmission.cancelCount}
         submitErrorCount={submitErrorCount}
         user={user}
         onBack={handleBack}

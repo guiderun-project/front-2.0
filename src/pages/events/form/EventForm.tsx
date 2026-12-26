@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent, type ReactElement } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactElement } from "react";
 
 import styled from "@emotion/styled";
 import { Controller, type UseFormReturn } from "react-hook-form";
@@ -48,6 +48,7 @@ type EventFormProps = {
   onDelete?: () => void;
   isDeleting?: boolean;
   submitDisabled?: boolean;
+  submitCancelCount?: number;
   showProgramField?: boolean;
   currentProgram?: EventProgramSummary | null;
   /**
@@ -74,12 +75,28 @@ export const EventForm = ({
   onDelete,
   onSubmit,
   submitDisabled = false,
+  submitCancelCount = 0,
   showProgramField = false,
   minEventDate,
 }: EventFormProps): ReactElement => {
   const privateHelperId = useId();
   const timeFormatHintId = useId();
   const submitBlockedHintId = useId();
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (submitCancelCount === 0) {
+      return undefined;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      submitButtonRef.current?.focus();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [submitCancelCount]);
   const recruitStartDate = form.watch("recruitStartDate");
   const resolvedSubmitLabel =
     mode === EVENT_FORM_MODES.EDIT ? "수정완료" : "모임 만들기";
@@ -159,7 +176,8 @@ export const EventForm = ({
                       placeholder="모임 운영방식"
                       required
                       sheetTitle="모임 운영방식"
-                          value={
+                      triggerRef={field.ref}
+                      value={
                         field.value === "GENERAL" || field.value === "GROUP"
                           ? field.value
                           : undefined
@@ -420,6 +438,7 @@ export const EventForm = ({
               </FooterButton.Button>
             ) : null}
             <FooterButton.Button
+              ref={submitButtonRef}
               aria-describedby={
                 submitDisabled ? submitBlockedHintId : undefined
               }
