@@ -1069,6 +1069,15 @@ const INPUT_CODE_EXAMPLES = [
   onChange={setTime}
 />`,
   },
+  {
+    label: "Time segment error",
+    code: `<TimeInput
+  label="10KM 러닝기록"
+  value={time}
+  onChange={setTime}
+  segmentErrors={{ seconds: "초 칸을 입력해주세요." }}
+/>`,
+  },
 ] as const;
 
 const BOTTOM_SHEET_CODE_EXAMPLES = [
