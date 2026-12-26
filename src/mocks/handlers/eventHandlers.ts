@@ -1,3 +1,5 @@
+import { getMockCapacity, getMockRecruitDisplayStatus, validateMockCapacity } from '@/mocks/eventCapacity';
+
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import {
@@ -19,6 +21,7 @@ import {
   createPage,
   findEvent,
   getAppliedForms,
+  getParticipantSummary,
   getCurrentUser,
   isSelectableEventGroup,
   type MockEvent,
@@ -92,7 +95,8 @@ const getVisibleEvents = () => {
   return mockDb.events.filter((event) => !event.deleted && !event.isPrivate);
 };
 
-const filterEventList = (query: EventListGetRequest) => {
+const filterEventList = (query: EventListGetRequest, request: Request) => {
+  const viewer = hasAuthorization(request) ? getCurrentUser() : undefined;
   return getVisibleEvents()
     .filter((event) => {
       if (query.tab === EVENT_LIST_TABS.UPCOMING) {
@@ -111,17 +115,21 @@ const filterEventList = (query: EventListGetRequest) => {
       return (
         !query.recruitStatus ||
         query.recruitStatus === RECRUIT_STATUS_FILTERS.ALL ||
-        event.recruitStatus === query.recruitStatus
+        getMockRecruitDisplayStatus(event, viewer) === query.recruitStatus
       );
     })
     .sort((left, right) => left.schedule.date.localeCompare(right.schedule.date));
 };
 
-const createEventListResponse = (events: MockEvent[], page: number) => {
+const createEventListResponse = (events: MockEvent[], page: number, request: Request) => {
+  const viewer = hasAuthorization(request) ? getCurrentUser() : undefined;
   const size = 10;
   const normalizedPage = Math.max(page, 1);
   const startIndex = (normalizedPage - 1) * size;
-  const items = events.slice(startIndex, startIndex + size).map(toEventListItem);
+  const items = events.slice(startIndex, startIndex + size).map((event) => ({
+    ...toEventListItem(event),
+    displayRecruitStatus: getMockRecruitDisplayStatus(event, viewer),
+  }));
 
   return {
     items,
@@ -369,7 +377,7 @@ export const eventHandlers: HttpHandler[] = [
       page: getSearchNumber(request, 'page', 1),
     };
 
-    return HttpResponse.json(createEventListResponse(filterEventList(query), query.page));
+    return HttpResponse.json(createEventListResponse(filterEventList(query, request), query.page, request));
   }),
 
   http.get(apiUrl('/event/search'), ({ request }) => {
@@ -392,11 +400,11 @@ export const eventHandlers: HttpHandler[] = [
       ) as EventSearchGetRequest['recruitStatus'],
       page: getSearchNumber(request, 'page', 1),
     };
-    const events = filterEventList(query).filter((event) =>
+    const events = filterEventList(query, request).filter((event) =>
       event.name.toLowerCase().includes(query.keyword.toLowerCase()),
     );
 
-    return HttpResponse.json(createEventListResponse(events, query.page));
+    return HttpResponse.json(createEventListResponse(events, query.page, request));
   }),
 
   http.post(apiUrl('/event'), async ({ request }) => {
@@ -418,6 +426,9 @@ export const eventHandlers: HttpHandler[] = [
       validateMockProgramResponses(user.userId, body.programId, body.programPolicyResponses),
     );
     if (responseError) return responseError;
+
+    const capacityError = validateMockCapacity(body.capacity);
+    if (capacityError) return capacityError;
 
     const event = createEventFromRequest(body);
     event.programId = body.programId ?? null;
@@ -585,6 +596,11 @@ export const eventHandlers: HttpHandler[] = [
 
     return HttpResponse.json({
       ...detail,
+      displayRecruitStatus: getMockRecruitDisplayStatus(event, isAuthenticated ? getCurrentUser() : undefined),
+      ...(isAuthenticated && permissions.canEdit ? {
+        capacity: getMockCapacity(event),
+        applicantCounts: getParticipantSummary(getAppliedForms(event.eventId)),
+      } : {}),
       kakaoShareImageUrl: program?.imageUrl ?? null,
       viewer: isAuthenticated && detail.viewer ? {
         ...detail.viewer,
@@ -612,6 +628,9 @@ export const eventHandlers: HttpHandler[] = [
 
       const permissions = getMockPermissions(event);
       if (!permissions.canEdit) return apiError(403, '2100', '모임 수정 권한이 없어요.');
+
+      const capacityError = validateMockCapacity(body.capacity, getParticipantSummary(getAppliedForms(event.eventId)));
+      if (capacityError) return capacityError;
 
       if (body.programChange) {
         const { expectedProgramId, targetProgramId, programPolicyResponses } = body.programChange;

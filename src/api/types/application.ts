@@ -1,3 +1,4 @@
+import type { EventCapacity } from './event';
 import type {
   AdditionalQuestionType,
   EventCategory,
@@ -87,6 +88,7 @@ export type EventApplicantListPath = EventApplyPath;
 
 export type EventApplicantListResponse = {
   summary: {
+    capacity?: EventCapacity;
     totalCount: number;
     viCount: number;
     guideCount: number;

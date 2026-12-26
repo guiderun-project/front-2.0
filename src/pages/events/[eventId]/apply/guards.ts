@@ -4,7 +4,17 @@ import { isEventOrganizer } from '../utils/eventDetailPermissions';
 
 export const getEventApplyIneligibleMessage = (
   event: EventDetailResponse,
+  isEditing = event.viewer?.isApplied === true,
 ): string | null => {
+  if (!isEditing && event.recruitStatus === 'RECRUIT_OPEN' &&
+      event.displayRecruitStatus === 'RECRUIT_CLOSE') {
+    return '모임 신청이 마감되었어요';
+  }
+
+  if (event.displayRecruitStatus === 'RECRUIT_END') {
+    return '종료된 모임이에요';
+  }
+
   if (event.recruitStatus !== 'RECRUIT_OPEN') {
     return '현재 모집 중인 이벤트만 신청할 수 있어요.';
   }

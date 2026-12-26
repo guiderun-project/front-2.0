@@ -1,3 +1,4 @@
+import { eventListQueryKeys } from '../../queryKeys';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
@@ -38,6 +39,7 @@ export const useEventManagementActions = ({
   const closeRecruitmentMutation = useMutation({
     mutationFn: () => api.event.closePatch({ eventId }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       onClose();
       showToast({
         type: 'success',
@@ -62,6 +64,7 @@ export const useEventManagementActions = ({
   const deleteEventMutation = useMutation({
     mutationFn: () => api.event.delete({ eventId }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       onDeleteSuccess();
       onClose();
       void queryClient.invalidateQueries({ queryKey: eventDetailQueryKeys.root });

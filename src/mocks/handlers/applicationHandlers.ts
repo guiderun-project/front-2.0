@@ -1,3 +1,5 @@
+import { getMockCapacity, isMockCapacityFull } from '@/mocks/eventCapacity';
+
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import type {
@@ -147,6 +149,13 @@ export const applicationHandlers: HttpHandler[] = [
       if (responseError === 'invalid') return badRequest('올바른 응답을 선택해주세요.');
       if (responseError === 'conflict') {
         return apiError(409, '2214', '참여 안내가 변경됐어요. 다시 확인해주세요.');
+      }
+
+      if (getAppliedForms(eventId).some((form) => form.userId === currentUser.userId)) {
+        return apiError(400, '2207', '이미 신청한 모임이에요.');
+      }
+      if (isMockCapacityFull(event, currentUser.type)) {
+        return apiError(409, '2218', '모임 신청이 마감되었어요');
       }
 
       const form = upsertCurrentUserForm(eventId, body);
@@ -309,10 +318,12 @@ export const applicationHandlers: HttpHandler[] = [
 
   http.get<{ eventId: string }>(apiUrl('/event/:eventId/forms'), ({ params }) => {
     const eventId = Number(params.eventId);
+    const event = findEvent(eventId);
+    if (!event) return notFound('Event not found.');
     const forms = getAppliedForms(eventId);
 
     return HttpResponse.json({
-      summary: getParticipantSummary(forms),
+      summary: { ...getParticipantSummary(forms), capacity: getMockCapacity(event) },
       groups: createApplicantGroups(eventId),
     });
   }),

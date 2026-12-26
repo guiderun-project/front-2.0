@@ -1,3 +1,5 @@
+import type { EventApplicantCounts } from '@/api/types';
+import { isAxiosError } from 'axios';
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -115,6 +117,9 @@ export const EventEditPage = (): ReactElement => {
   }, [event, form]);
 
   useEffect(() => {
+    // 상세 데이터로 reset한 직후에는 useWatch가 이전 렌더의 값을 돌려줄 수 있다.
+    if (date !== form.getValues('date')) return;
+
     if (previousDateRef.current === null) {
       previousDateRef.current = date;
       return;
@@ -154,6 +159,8 @@ export const EventEditPage = (): ReactElement => {
   ]);
 
   useEffect(() => {
+    if (startTime !== form.getValues('startTime')) return;
+
     if (previousStartTimeRef.current === null) {
       previousStartTimeRef.current = startTime;
       return;
@@ -219,6 +226,8 @@ export const EventEditPage = (): ReactElement => {
     navigateBackToDetail();
   };
 
+  const [capacityError, setCapacityError] = useState<{ field?: string; message: string }>();
+
   const handleSubmit = (values: EventFormValues) => {
     const initialProgramId = form.formState.defaultValues?.programId ?? null;
     const targetProgramId = values.programId;
@@ -232,6 +241,7 @@ export const EventEditPage = (): ReactElement => {
         : undefined,
       submit: (responses) => updateEvent({
         values,
+        updateCapacity: form.getFieldState('capacity').isDirty,
         programChange: changesProgram ? {
           expectedProgramId: initialProgramId,
           targetProgramId,
@@ -239,6 +249,18 @@ export const EventEditPage = (): ReactElement => {
         } : undefined,
       }),
       onError: (error, fallback) => {
+        if (isApiError(error) && (error.errorCode === '2216' || error.errorCode === '2217')) {
+          const response = isAxiosError<{ field?: string; applicantCounts?: EventApplicantCounts }>(error.cause)
+            ? error.cause.response?.data : undefined;
+          setCapacityError({ field: response?.field, message: error.message });
+          if (response?.applicantCounts) {
+            const detailKey = eventDetailQueryKeys.detail(eventId, getEventDetailViewerKey(user?.userId));
+            queryClient.setQueryData<typeof event>(detailKey, (previous) => previous
+              ? { ...previous, applicantCounts: response.applicantCounts }
+              : previous);
+          }
+          return;
+        }
         if (isApiError(error) && (error.status === 403 || error.errorCode === '2215')) {
           const detailKey = eventDetailQueryKeys.detail(eventId, getEventDetailViewerKey(user?.userId));
           void queryClient.invalidateQueries({ queryKey: detailKey }).then(() => {
@@ -291,8 +313,11 @@ export const EventEditPage = (): ReactElement => {
   return (
     <PageLayout background="bg.subtle">
       <EventForm
+        applicantCounts={event.applicantCounts}
         confirmOpen={isBackConfirmOpen}
         eventType={event.eventType}
+        capacityError={capacityError}
+        onCapacityApply={() => setCapacityError(undefined)}
         form={form}
         isDeleting={isDeletingEvent}
         isSubmitting={programSubmission.isLocked}

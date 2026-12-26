@@ -1,5 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 
+import { useAuth } from '@/contexts';
+
 import { api } from "@/api/services";
 import type {
   EventListTab,
@@ -16,8 +18,10 @@ type BrowseEventsParams = {
   page: number;
 };
 
-export const useBrowseEvents = (params: BrowseEventsParams) =>
-  useSuspenseQuery({
-    queryKey: eventListQueryKeys.list({ ...params, keyword: "" }),
+export const useBrowseEvents = (params: BrowseEventsParams) => {
+  const { user } = useAuth();
+  return useSuspenseQuery({
+    queryKey: eventListQueryKeys.list({ ...params, keyword: "" }, user?.userId ?? null),
     queryFn: () => api.event.allGet(params),
   });
+};

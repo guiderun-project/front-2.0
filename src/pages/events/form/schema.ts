@@ -62,6 +62,16 @@ const runningDistanceSchema = z
     '올바른 러닝 거리를 입력해주세요.',
   );
 
+const capacityLimitSchema = z.number().int().min(1).max(2_147_483_647);
+export const eventCapacitySchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('UNLIMITED') }),
+  z.object({ mode: z.literal('TOTAL'), total: capacityLimitSchema }),
+  z.object({ mode: z.literal('BY_TYPE'), vi: capacityLimitSchema, guide: capacityLimitSchema }),
+]).refine(
+  (value) => value.mode !== 'BY_TYPE' || value.vi + value.guide <= 2_147_483_647,
+  '전체 정원은 2147483647명 이하여야 해요.',
+);
+
 const requiredTextSchema = z.string().trim().min(1, '필수로 입력해주세요.');
 const additionalQuestionTitleSchema = requiredTextSchema.max(
   ADDITIONAL_QUESTION_TITLE_MAX_LENGTH,
@@ -126,6 +136,7 @@ export const createEventFormSchema = (
 
   return z
     .object({
+      capacity: eventCapacitySchema,
       recruitStartDate: dateValueSchema,
       recruitEndDate: dateValueSchema,
       name: requiredTextSchema,

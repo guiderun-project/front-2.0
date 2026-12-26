@@ -1,3 +1,4 @@
+import { eventListQueryKeys } from '../../queryKeys';
 import { useMemo, useRef, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,6 +9,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ANALYTICS_EVENT,
   getApiErrorMessage,
+  isApiError,
   isNotFoundApiError,
   trackEvent,
 } from '@/api/core';
@@ -94,7 +96,7 @@ export const useEventApplyPage = () => {
   const myForm = myFormQuery.data ?? null;
   const isEditMode = myForm !== null;
   const ineligibleMessage =
-    user ? getEventApplyIneligibleMessage(event) : null;
+    user ? getEventApplyIneligibleMessage(event, isEditMode || event.viewer?.isApplied) : null;
   const defaultValues = useMemo(() => {
     if (!user) {
       return EMPTY_EVENT_APPLY_FORM_VALUES;
@@ -111,6 +113,7 @@ export const useEventApplyPage = () => {
 
   const invalidateEventQueries = () => {
     return Promise.all([
+      queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root }),
       queryClient.invalidateQueries({
         queryKey: eventDetailQueryKeys.detailRoot(eventId),
       }),
@@ -148,7 +151,7 @@ export const useEventApplyPage = () => {
         throw new Error('Event application context is missing.');
       }
 
-      const eligibilityError = getEventApplyIneligibleMessage(event);
+      const eligibilityError = getEventApplyIneligibleMessage(event, false);
 
       if (eligibilityError) {
         throw new Error(eligibilityError);
@@ -180,7 +183,7 @@ export const useEventApplyPage = () => {
         throw new Error('Event application context is missing.');
       }
 
-      const eligibilityError = getEventApplyIneligibleMessage(event);
+      const eligibilityError = getEventApplyIneligibleMessage(event, true);
 
       if (eligibilityError) {
         throw new Error(eligibilityError);
@@ -254,7 +257,7 @@ export const useEventApplyPage = () => {
       return;
     }
 
-    const eligibilityError = getEventApplyIneligibleMessage(event);
+    const eligibilityError = getEventApplyIneligibleMessage(event, isEditMode);
 
     if (eligibilityError) {
       window.alert(eligibilityError);
@@ -274,6 +277,9 @@ export const useEventApplyPage = () => {
         ? updateMutation.mutateAsync(values)
         : createMutation.mutateAsync({ values, responses }),
       onError: (error, fallback) => {
+        if (isApiError(error) && error.errorCode === '2218') {
+          void invalidateEventQueries();
+        }
         alertProgramSubmissionError(error, fallback);
         setSubmitErrorCount((previous) => previous + 1);
       },
