@@ -88,7 +88,10 @@ export const EventCapacityField = ({ value, counts, disabled, error, onApply }: 
   const apply = () => {
     setAttempted(true);
     if (invalidField) {
-      controls.current[invalidField.key]?.focus();
+      const { key } = invalidField;
+      window.requestAnimationFrame(() => {
+        controls.current[key]?.focus();
+      });
       return;
     }
     if (!parsed.success) return;
@@ -120,7 +123,7 @@ export const EventCapacityField = ({ value, counts, disabled, error, onApply }: 
         </span>
         <Icon aria-hidden={true} icon="chevron-down-lined" size={24} />
       </Trigger>
-      {error && <Text as="p" id={`${id}-error`} role="alert" color="text.danger" font="detail-m-m">{error.message}</Text>}
+      {error && <Text as="p" id={`${id}-error`} color="text.danger" font="detail-m-m">{error.message}</Text>}
       <BottomSheet
         open={open}
         topBarTitle="참여 인원 제한"
@@ -131,12 +134,12 @@ export const EventCapacityField = ({ value, counts, disabled, error, onApply }: 
           <Options aria-label="제한 방식">
             {MODES.map(([option, label]) => (
               <Option key={option}>
-                <Radio name={`${id}-mode`} checked={mode === option} onChange={() => {
+                <Radio aria-label={label} name={`${id}-mode`} checked={mode === option} onChange={() => {
                   setMode(option);
                   setAttempted(false);
                   setServerError(undefined);
                 }} />
-                <Text as="span" font="body-m-m">{label}</Text>
+                <Text as="span" aria-hidden={true} font="body-m-m">{label}</Text>
               </Option>
             ))}
           </Options>

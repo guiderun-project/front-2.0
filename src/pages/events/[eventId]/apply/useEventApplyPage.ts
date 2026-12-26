@@ -312,7 +312,8 @@ export const useEventApplyPage = () => {
     isMyFormReady,
     isUserPermissionError: userPermissionQuery.isError,
     isUserPermissionReady,
-    isSubmitting: programSubmission.isLocked,
+    isSubmitting: createMutation.isPending || updateMutation.isPending,
+    isSubmitLocked: programSubmission.isLocked,
     programSubmission,
     isTrainingSafetyAgreementPending:
       trainingSafetyPermissionMutation.isPending,

@@ -17,6 +17,7 @@ export const useProgramPolicySubmission = () => {
   const busy = useRef(false);
   const revision = useRef(0);
   const [isBusy, setIsBusy] = useState(false);
+  const [cancelCount, setCancelCount] = useState(0);
   const [sheet, setSheet] = useState<{
     policies: PendingProgramPolicies;
     wasUpdated: boolean;
@@ -121,10 +122,19 @@ export const useProgramPolicySubmission = () => {
   const close = () => {
     if (activeSubmission.current && !busy.current) {
       finish(activeSubmission.current);
+      setCancelCount((previous) => previous + 1);
     }
   };
 
-  return { start, confirm, close, sheet, isBusy, isLocked: isBusy || sheet !== null };
+  return {
+    start,
+    confirm,
+    close,
+    sheet,
+    isBusy,
+    isLocked: isBusy || sheet !== null,
+    cancelCount,
+  };
 };
 
 export const alertProgramSubmissionError = (error: unknown, fallback: string) => {

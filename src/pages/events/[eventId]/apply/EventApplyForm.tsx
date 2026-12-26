@@ -45,7 +45,9 @@ type EventApplyFormProps = {
   form: UseFormReturn<EventApplyFormValues>;
   hasJustAgreedTrainingSafety: boolean;
   isEditMode: boolean;
+  isSubmitLocked: boolean;
   isSubmitting: boolean;
+  submitCancelCount: number;
   submitErrorCount: number;
   user: UserInfoGetResponse;
   onBack: () => void;
@@ -57,7 +59,9 @@ export const EventApplyForm = ({
   form,
   hasJustAgreedTrainingSafety,
   isEditMode,
+  isSubmitLocked,
   isSubmitting,
+  submitCancelCount,
   submitErrorCount,
   user,
   onBack,
@@ -129,11 +133,11 @@ export const EventApplyForm = ({
     };
   }, [hasJustAgreedTrainingSafety]);
 
-  // 제출 실패 시 포커스가 body(alert 닫힘)로 떨어지지 않도록 제출 버튼으로
-  // 복귀시킨다. 이 effect 시점에는 unlockSubmit 이 반영되어 버튼이 다시
-  // 활성화된 뒤라 rAF 후 focus 가 실제로 동작한다.
+  // 제출 실패(alert 닫힘)나 참여 안내 시트 취소 뒤 포커스가 body 로 떨어지지
+  // 않도록 제출 버튼으로 복귀시킨다. 이 effect 시점에는 제출 잠금이 풀려
+  // 버튼이 다시 활성화된 뒤라 rAF 후 focus 가 실제로 동작한다.
   useEffect(() => {
-    if (submitErrorCount === 0) {
+    if (submitErrorCount === 0 && submitCancelCount === 0) {
       return undefined;
     }
 
@@ -144,7 +148,7 @@ export const EventApplyForm = ({
     return () => {
       window.cancelAnimationFrame(frameId);
     };
-  }, [submitErrorCount]);
+  }, [submitErrorCount, submitCancelCount]);
 
   useEffect(() => {
     const fieldName = invalidFocusRequest.fieldName;
@@ -323,7 +327,7 @@ export const EventApplyForm = ({
           <FooterButton>
             <FooterButton.Button
               ref={submitButtonRef}
-              disabled={isSubmitting}
+              disabled={isSubmitLocked}
               fullWidth
               size="l"
               type="submit"
