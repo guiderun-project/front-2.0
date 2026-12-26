@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -226,12 +227,20 @@ export const EventNewPage = (): ReactElement => {
     navigateBackToHome();
   };
 
+  const [capacityError, setCapacityError] = useState<{ field?: string; message: string }>();
+
   const handleSubmit = (values: EventFormValues) => {
     const { programId } = values;
     void programSubmission.start({
       load: programId === null ? undefined : () => api.program.pendingGet(programId),
       submit: (responses) => createEvent({ values, responses }),
       onError: (error, fallback) => {
+        if (isApiError(error) && (error.errorCode === '2216' || error.errorCode === '2217')) {
+          const response = isAxiosError<{ field?: string }>(error.cause)
+            ? error.cause.response?.data : undefined;
+          setCapacityError({ field: response?.field, message: error.message });
+          return;
+        }
         if (programId !== null && isApiError(error) &&
             (error.status === 403 || error.errorCode === '2215')) {
           form.resetField('programId');
@@ -284,6 +293,8 @@ export const EventNewPage = (): ReactElement => {
       <EventForm
         confirmOpen={isBackConfirmOpen}
         eventType={eventType}
+        capacityError={capacityError}
+        onCapacityApply={() => setCapacityError(undefined)}
         form={form}
         isSubmitting={programSubmission.isLocked}
         minEventDate={createdDate}

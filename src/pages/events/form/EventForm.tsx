@@ -3,7 +3,7 @@ import { useId, type KeyboardEvent, type ReactElement } from "react";
 import styled from "@emotion/styled";
 import { Controller, type UseFormReturn } from "react-hook-form";
 
-import type { EventProgramSummary, EventType } from "@/api/types";
+import type { EventApplicantCounts, EventProgramSummary, EventType } from "@/api/types";
 import {
   CheckBox,
   ConfirmPopup,
@@ -18,6 +18,7 @@ import {
 } from "@/components";
 
 import { AdditionalQuestionEditor } from "./components/AdditionalQuestionEditor";
+import { EventCapacityField, type CapacityFieldError } from "./components/EventCapacityField";
 import { EventProgramField } from "./components/EventProgramField";
 import { MaskedTimeInput } from "./components/MaskedTimeInput";
 import { RunningDistanceInput } from "./components/RunningDistanceInput";
@@ -32,6 +33,9 @@ import {
 import type { EventFormValues } from "./schema";
 
 type EventFormProps = {
+  applicantCounts?: EventApplicantCounts;
+  capacityError?: CapacityFieldError;
+  onCapacityApply?: () => void;
   eventType: EventType;
   form: UseFormReturn<EventFormValues>;
   mode: EventFormMode;
@@ -54,6 +58,9 @@ type EventFormProps = {
 };
 
 export const EventForm = ({
+  applicantCounts,
+  capacityError,
+  onCapacityApply,
   confirmOpen,
   currentProgram,
   eventType,
@@ -152,8 +159,7 @@ export const EventForm = ({
                       placeholder="모임 운영방식"
                       required
                       sheetTitle="모임 운영방식"
-                      triggerRef={field.ref}
-                      value={
+                          value={
                         field.value === "GENERAL" || field.value === "GROUP"
                           ? field.value
                           : undefined
@@ -332,7 +338,7 @@ export const EventForm = ({
           <FormSection>
             <SectionHeader>
               <Text as="h2" color="text.secondary" font="body-m-sb">
-                모집 일정
+                모집 설정
               </Text>
             </SectionHeader>
             <TwoColumnFields>
@@ -368,6 +374,22 @@ export const EventForm = ({
                 )}
               />
             </TwoColumnFields>
+            <Controller
+              control={form.control}
+              name="capacity"
+              render={({ field }) => (
+                <EventCapacityField
+                  value={field.value}
+                  counts={applicantCounts}
+                  disabled={isSubmitting || isDeleting}
+                  error={capacityError}
+                  onApply={(value) => {
+                    field.onChange(value);
+                    onCapacityApply?.();
+                  }}
+                />
+              )}
+            />
           </FormSection>
 
           <Divider aria-hidden="true" />

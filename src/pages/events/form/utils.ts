@@ -179,6 +179,7 @@ export const createDefaultEventFormValues = (
   const eventDate = options.eventDate ?? today;
 
   return {
+    capacity: { mode: 'UNLIMITED' },
     recruitStartDate: today,
     recruitEndDate: today,
     name: '',
@@ -232,6 +233,9 @@ export const createEventFormValuesFromDetail = (
   event: EventDetailResponse,
 ): EventFormValues => {
   return {
+    capacity: event.capacity?.mode === 'BY_TYPE'
+      ? { mode: 'BY_TYPE', vi: event.capacity.vi, guide: event.capacity.guide }
+      : event.capacity ?? { mode: 'UNLIMITED' },
     recruitStartDate: event.recruitStartDate,
     recruitEndDate: event.recruitEndDate,
     name: event.name,
@@ -288,9 +292,11 @@ export const createEventCreateRequest = ({
 export const createEventUpdateRequest = ({
   eventType,
   values,
-}: EventRequestParams): EventUpdateRequest => {
+  updateCapacity,
+}: EventRequestParams & { updateCapacity: boolean }): EventUpdateRequest => {
   return {
     ...createBaseEventRequest({ eventType, values, additionalQuestions: [] }),
+    capacity: updateCapacity ? values.capacity : undefined,
     isPrivate: values.isPrivate,
     expectedRunningDistanceKm: parseRunningDistanceValue(
       values.expectedRunningDistanceKm,
@@ -309,6 +315,7 @@ const createBaseEventRequest = ({
   'expectedRunningDistanceKm'
 > => {
   return {
+    capacity: values.capacity,
     recruitStartDate: values.recruitStartDate,
     recruitEndDate: values.recruitEndDate,
     name: values.name.trim(),

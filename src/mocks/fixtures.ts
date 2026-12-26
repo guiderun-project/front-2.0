@@ -16,6 +16,7 @@ import type {
 } from '@/api/types/common';
 import type {
   AdditionalQuestionDetail,
+  EventCapacityInput,
   EventCreateRequest,
   EventDetailResponse,
   EventListGetResponse,
@@ -44,6 +45,7 @@ export type MockUser = {
 };
 
 export type MockEvent = {
+  capacity?: EventCapacityInput;
   programId?: number | null;
   eventId: number;
   recruitStartDate: string;
@@ -1788,6 +1790,7 @@ export const createEventFromRequest = (
       endTime: body.endTime,
       dateText: `${body.date} ${body.startTime}-${body.endTime}`,
     },
+    capacity: body.capacity,
     minNumV: body.minNumV,
     minNumG: body.minNumG,
     place: body.place,
@@ -1812,6 +1815,7 @@ export const updateEventFromRequest = (
     endTime: body.endTime,
     dateText: `${body.date} ${body.startTime}-${body.endTime}`,
   };
+  if (body.capacity !== undefined) event.capacity = body.capacity;
   event.minNumV = body.minNumV;
   event.minNumG = body.minNumG;
   event.place = body.place;

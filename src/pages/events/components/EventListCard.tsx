@@ -37,7 +37,7 @@ export const EventListCard = ({
     <CardItem>
       <CardLink to={APP_PATH.EVENT_DETAIL(event.id)} onClick={handleClick}>
         <CardBody>
-          <RecruitStatusBadge recruitStatus={event.recruitStatus} size="s" />
+          <RecruitStatusBadge recruitStatus={event.displayRecruitStatus ?? event.recruitStatus} size="s" />
           <CardName color="text.primary" font="body-l-sb">
             {event.name}
           </CardName>

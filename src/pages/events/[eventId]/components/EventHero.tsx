@@ -16,7 +16,7 @@ export const EventHero = ({ event }: EventHeroProps): ReactElement => {
     <HeroSection>
       <BadgeGroup>
         <EventTypeBadge eventType={event.eventType} />
-        <RecruitStatusBadge recruitStatus={event.recruitStatus} />
+        <RecruitStatusBadge recruitStatus={event.displayRecruitStatus ?? event.recruitStatus} />
         {event.isPrivate ? (
           <Badge size="m" tone="gray">
             비공개

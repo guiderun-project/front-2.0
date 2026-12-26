@@ -1,3 +1,4 @@
+import { eventListQueryKeys } from '../../queryKeys';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
@@ -25,19 +26,21 @@ export const useEventEditMutations = ({
   const { showToast } = useToast();
 
   const updateMutation = useMutation({
-    mutationFn: ({ values, programChange }: {
+    mutationFn: ({ values, programChange, updateCapacity }: {
       values: EventFormValues;
       programChange?: EventProgramChange;
+      updateCapacity: boolean;
     }) => {
       return api.event.updatePatch({
         eventId,
         body: {
-          ...createEventUpdateRequest({ eventType: event.eventType, values }),
+          ...createEventUpdateRequest({ eventType: event.eventType, values, updateCapacity }),
           ...(programChange ? { programChange } : {}),
         },
       });
     },
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       void queryClient.invalidateQueries({
         queryKey: eventDetailQueryKeys.detailRoot(eventId),
       });
@@ -57,6 +60,7 @@ export const useEventEditMutations = ({
   const deleteMutation = useMutation({
     mutationFn: () => api.event.delete({ eventId }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       void queryClient.invalidateQueries({
         queryKey: eventDetailQueryKeys.root,
       });
