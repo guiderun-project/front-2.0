@@ -16,6 +16,7 @@ import {
 } from '@/components';
 import { useAuth } from '@/contexts';
 import { useCheckWebview } from '@/hooks/useCheckWebview';
+import { createKakaoLoginState } from '@/pages/oauth/kakaoState';
 import { APP_PATH } from '@/router/path';
 import type { ReturnLocation } from '@/router/returnPath';
 import { saveReturnPath } from '@/router/returnPath';
@@ -32,6 +33,7 @@ type IntroLocationState = {
 };
 
 export const IntroPage = (): ReactElement => {
+  const [kakaoError, setKakaoError] = useState('');
   const [applePending, setApplePending] = useState(false);
   const [appleError, setAppleError] = useState('');
   const { isWebview } = useCheckWebview();
@@ -57,10 +59,20 @@ export const IntroPage = (): ReactElement => {
   }, [isAuthReady, isAuthenticated, location.state]);
 
   const handleKakaoLogin = () => {
+    let state: string;
+
+    try {
+      state = createKakaoLoginState();
+    } catch {
+      setKakaoError('카카오 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+
     const params = new URLSearchParams({
       client_id: import.meta.env.VITE_KAKAO_REST_API_KEY ?? '',
       redirect_uri: import.meta.env.VITE_KAKAO_REDIRECT_URI ?? '',
       response_type: 'code',
+      state,
     });
 
     trackEvent(ANALYTICS_EVENT.INTRO_CTA_CLICKED, { variant: 'kakao' });
@@ -144,6 +156,11 @@ export const IntroPage = (): ReactElement => {
 
           <LoginButtonGroup>
             <KakaoLoginButton onClick={handleKakaoLogin} />
+            {kakaoError && (
+              <Text align="center" font="body-s-sb" role="alert">
+                {kakaoError}
+              </Text>
+            )}
             {isAppleLoginVisible && (
               <>
                 <AppleLoginButton

@@ -1,10 +1,16 @@
+import type { EventApplicantCounts } from '@/api/types';
+import { isAxiosError } from 'axios';
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import styled from '@emotion/styled';
 import { useForm, useFormState, useWatch } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router-dom';
 
+import { isApiError } from '@/api/core';
+import { programQueryKeys } from '@/api/queryKeys';
+import { api } from '@/api/services';
 import {
   ConfirmPopup,
   CONFIRM_POPUP_VARIANT,
@@ -17,7 +23,10 @@ import { formatDateSrLabel } from '@/utils';
 
 import { PageState } from '../components/PanelState';
 import { useEventDetailRoute } from '../EventDetailRouteContext';
-import { canManageEventPost } from '../utils/eventDetailPermissions';
+import { getEventPermissions } from '../utils/eventDetailPermissions';
+import { eventDetailQueryKeys, getEventDetailViewerKey } from '../queryKeys';
+import { ProgramPolicySheet } from '../../components/ProgramPolicySheet';
+import { alertProgramSubmissionError, useProgramPolicySubmission } from '../../hooks/useProgramPolicySubmission';
 import { EventForm } from '../../form/EventForm';
 import { EVENT_FORM_MODES } from '../../form/constants';
 import {
@@ -38,6 +47,7 @@ import { useEventEditMutations } from './useEventEditMutations';
 export const EventEditPage = (): ReactElement => {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isInitialEntryRef = useRef(location.key === 'default');
   const { user } = useAuth();
   const { event, eventId, isValidEventId } = useEventDetailRoute();
@@ -46,7 +56,9 @@ export const EventEditPage = (): ReactElement => {
   const initializedEventIdRef = useRef<number | null>(null);
   const previousDateRef = useRef<string | null>(null);
   const previousStartTimeRef = useRef<string | null>(null);
-  const canManageEvent = canManageEventPost({ event, user });
+  const permissions = getEventPermissions({ event, user });
+  const canManageEvent = permissions.canEdit;
+  const programSubmission = useProgramPolicySubmission();
   const eventType = event.eventType;
   const formSchema = useMemo(
     () =>
@@ -68,7 +80,6 @@ export const EventEditPage = (): ReactElement => {
   const {
     deleteEvent,
     isDeletingEvent,
-    isUpdatingEvent,
     updateEvent,
   } = useEventEditMutations({ event, eventId });
   // 시각적으로는 옆 필드 값이 바뀌는 것이 보이지만 스크린리더에는 전달되지
@@ -106,6 +117,9 @@ export const EventEditPage = (): ReactElement => {
   }, [event, form]);
 
   useEffect(() => {
+    // 상세 데이터로 reset한 직후에는 useWatch가 이전 렌더의 값을 돌려줄 수 있다.
+    if (date !== form.getValues('date')) return;
+
     if (previousDateRef.current === null) {
       previousDateRef.current = date;
       return;
@@ -145,6 +159,8 @@ export const EventEditPage = (): ReactElement => {
   ]);
 
   useEffect(() => {
+    if (startTime !== form.getValues('startTime')) return;
+
     if (previousStartTimeRef.current === null) {
       previousStartTimeRef.current = startTime;
       return;
@@ -210,8 +226,54 @@ export const EventEditPage = (): ReactElement => {
     navigateBackToDetail();
   };
 
+  const [capacityError, setCapacityError] = useState<{ field?: string; message: string }>();
+
   const handleSubmit = (values: EventFormValues) => {
-    updateEvent(values);
+    const initialProgramId = form.formState.defaultValues?.programId ?? null;
+    const targetProgramId = values.programId;
+    const changesProgram = permissions.canChangeProgram &&
+      dirtyFields.programId &&
+      targetProgramId !== initialProgramId;
+
+    void programSubmission.start({
+      load: changesProgram && targetProgramId !== null
+        ? () => api.program.pendingGet(targetProgramId)
+        : undefined,
+      submit: (responses) => updateEvent({
+        values,
+        updateCapacity: form.getFieldState('capacity').isDirty,
+        programChange: changesProgram ? {
+          expectedProgramId: initialProgramId,
+          targetProgramId,
+          ...(responses.length ? { programPolicyResponses: responses } : {}),
+        } : undefined,
+      }),
+      onError: (error, fallback) => {
+        if (isApiError(error) && (error.errorCode === '2216' || error.errorCode === '2217')) {
+          const response = isAxiosError<{ field?: string; applicantCounts?: EventApplicantCounts }>(error.cause)
+            ? error.cause.response?.data : undefined;
+          setCapacityError({ field: response?.field, message: error.message });
+          if (response?.applicantCounts) {
+            const detailKey = eventDetailQueryKeys.detail(eventId, getEventDetailViewerKey(user?.userId));
+            queryClient.setQueryData<typeof event>(detailKey, (previous) => previous
+              ? { ...previous, applicantCounts: response.applicantCounts }
+              : previous);
+          }
+          return;
+        }
+        if (isApiError(error) && (error.status === 403 || error.errorCode === '2215')) {
+          const detailKey = eventDetailQueryKeys.detail(eventId, getEventDetailViewerKey(user?.userId));
+          void queryClient.invalidateQueries({ queryKey: detailKey }).then(() => {
+            const latest = queryClient.getQueryData<typeof event>(detailKey);
+            if (latest && (changesProgram || !latest.viewer?.permissions?.canChangeProgram)) {
+              form.resetField('programId', { defaultValue: latest.viewer?.program?.id ?? null });
+            }
+          });
+          void queryClient.invalidateQueries({ queryKey: programQueryKeys.manageable(user?.userId) });
+        }
+        alertProgramSubmissionError(error, fallback);
+      },
+    });
   };
 
   const handleDelete = () => {
@@ -251,19 +313,36 @@ export const EventEditPage = (): ReactElement => {
   return (
     <PageLayout background="bg.subtle">
       <EventForm
+        applicantCounts={event.applicantCounts}
         confirmOpen={isBackConfirmOpen}
         eventType={event.eventType}
+        capacityError={capacityError}
+        onCapacityApply={() => setCapacityError(undefined)}
         form={form}
         isDeleting={isDeletingEvent}
-        isSubmitting={isUpdatingEvent}
+        isSubmitting={programSubmission.isLocked}
         mode={EVENT_FORM_MODES.EDIT}
         submitDisabled={!isValid}
+        submitCancelCount={programSubmission.cancelCount}
         onBack={handleBack}
         onCancelBack={handleCancelBack}
         onConfirmBack={handleConfirmBack}
-        onDelete={handleDelete}
+        onDelete={permissions.canDelete ? handleDelete : undefined}
+        showProgramField={permissions.canChangeProgram}
+        currentProgram={event.viewer?.program}
         onSubmit={handleSubmit}
       />
+      {programSubmission.sheet && (
+        <ProgramPolicySheet
+          key={programSubmission.sheet.revision}
+          policies={programSubmission.sheet.policies}
+          wasUpdated={programSubmission.sheet.wasUpdated}
+          isSubmitting={programSubmission.isBusy}
+          submitLabel="모임 수정하기"
+          onClose={programSubmission.close}
+          onSubmit={programSubmission.confirm}
+        />
+      )}
       <ConfirmPopup
         confirmLoading={isDeletingEvent}
         confirmText="삭제하기"

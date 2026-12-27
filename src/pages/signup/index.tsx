@@ -59,7 +59,7 @@ type SignupLocationState = {
 // 개발 환경에서 OAuth 없이 /signup 진입 시 사용하는 mock 토큰 (mocks/handlers/authHandlers 와 일치)
 const DEV_FALLBACK_SIGNUP_TOKEN = 'mock-signup-token';
 
-const renderStep = (step: SignupStepId): ReactElement => {
+const renderStep = (step: SignupStepId, showRecordErrors: boolean): ReactElement => {
   switch (step) {
     case 'runnerType':
       return <RunnerTypeStep />;
@@ -70,7 +70,7 @@ const renderStep = (step: SignupStepId): ReactElement => {
     case 'experience':
       return <ExperienceStep />;
     case 'record':
-      return <RecordStep />;
+      return <RecordStep showErrors={showRecordErrors} />;
     case 'terms':
       return <TermsStep />;
     case 'complete':
@@ -109,6 +109,7 @@ export const SignupPage = (): ReactElement => {
     (import.meta.env.DEV ? DEV_FALLBACK_SIGNUP_TOKEN : '');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showRecordErrors, setShowRecordErrors] = useState(false);
   // 가입 성공 시 발급된 accessToken. /signup 은 guest-only 라 제출 직후 startSession 하면
   // 완료 화면이 뜨기 전에 가드가 HOME 으로 보낸다. 토큰만 보관하고 세션 시작은 완료 화면에서 한다.
   const [issuedAccessToken, setIssuedAccessToken] = useState<string | null>(
@@ -223,6 +224,10 @@ export const SignupPage = (): ReactElement => {
       return;
     }
 
+    if (step === 'record') {
+      setShowRecordErrors(true);
+    }
+
     // 검증 실패: 첫 오류 필드로 포커스를 옮겨 해당 필드의 오류가 describedby로
     // 낭독되게 한다. 이 포커스 낭독이 단일 채널이므로 별도의 폼 수준 안내는 두지
     // 않는다. (Input 오류 미러도 포커스가 막 도착한 오류의 주입을 생략한다.)
@@ -232,14 +237,15 @@ export const SignupPage = (): ReactElement => {
         (name) => methods.getFieldState(name).invalid,
       );
       if (!firstInvalidField) return;
-      methods.setFocus(firstInvalidField);
-      // TimeInput(10KM 러닝기록)처럼 RHF ref가 연결되지 않는 필드는 setFocus가
-      // 무시되므로, 오류 표시된 첫 input으로 보조 포커스를 옮긴다.
-      if (!stepAreaRef.current?.contains(document.activeElement)) {
-        stepAreaRef.current
-          ?.querySelector<HTMLElement>('input[aria-invalid="true"]')
-          ?.focus();
+      // TimeInput은 RHF에 하나의 필드로 등록되므로 오류가 있는 칸을 DOM에서 찾는다.
+      if (firstInvalidField !== SIGNUP_FIELD.RECORD) {
+        methods.setFocus(firstInvalidField);
+        if (stepAreaRef.current?.contains(document.activeElement)) return;
       }
+
+      stepAreaRef.current
+        ?.querySelector<HTMLElement>('input[aria-invalid="true"]')
+        ?.focus();
     });
   };
 
@@ -285,7 +291,7 @@ export const SignupPage = (): ReactElement => {
           <Stepper current={stepperStage} steps={SIGNUP_STEPPER_LABELS} />
         ) : null}
 
-        <StepArea ref={stepAreaRef}>{renderStep(step)}</StepArea>
+        <StepArea ref={stepAreaRef}>{renderStep(step, showRecordErrors)}</StepArea>
 
         <ConfirmPopup
           cancelText="아니요"

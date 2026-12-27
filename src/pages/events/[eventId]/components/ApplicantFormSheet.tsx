@@ -4,7 +4,7 @@ import styled from '@emotion/styled';
 
 import { getApiErrorMessage } from '@/api/core';
 import type { EventApplicantFormResponse, RunningGroup } from '@/api/types';
-import { BottomSheet, ButtonGroup, Text, useToast } from '@/components';
+import { Badge, BottomSheet, ButtonGroup, Text, useToast } from '@/components';
 
 import {
   copyTextToClipboard,
@@ -106,9 +106,14 @@ export const ApplicantFormSheet = ({
               <FormLabel color="text.secondary" font="body-m-sb">
                 {row.label}
               </FormLabel>
-              <FormValue align="right" color="text.primary" font="body-m-m">
-                {row.value}
-              </FormValue>
+              <FormValueGroup>
+                <FormValue align="right" color="text.primary" font="body-m-m">
+                  {row.value}
+                </FormValue>
+                {row.id === 'name' && data.applicant.isFirstParticipation ? (
+                  <Badge size="s" tone="cyan">첫참여</Badge>
+                ) : null}
+              </FormValueGroup>
             </FormRow>
           ))}
         </SheetContent>
@@ -211,6 +216,15 @@ const FormLabel = styled(Text)({
   minWidth: 0,
   overflowWrap: 'anywhere',
 });
+
+const FormValueGroup = styled.div(({ theme }) => ({
+  display: 'flex',
+  justifyContent: 'flex-end',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: theme.spacing.xs,
+  minWidth: 0,
+}));
 
 const FormValue = styled(Text)({
   minWidth: 0,

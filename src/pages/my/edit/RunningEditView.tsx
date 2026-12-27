@@ -74,7 +74,7 @@ const MyRunningEditContent = (): ReactElement => {
     setRecordDegree,
     setRecord,
     setHopePrefs,
-    recordError,
+    recordErrors,
     isDirty,
     isSubmitting,
     validate,
@@ -117,7 +117,7 @@ const MyRunningEditContent = (): ReactElement => {
       srLabel: `${group} ${TRAINING_RECORD_SR_LABELS[userType][group]}`,
     }));
 
-  // 기록 6자리 완성 시 러닝 그룹이 조용히 자동 변경되므로(setRecord),
+  // 유효한 기록에 맞춰 러닝 그룹이 자동 변경되면
   // 기록 입력 필드에 포커스 중인 스크린리더 사용자에게 변경을 안내한다.
   const handleRecordChange = (value: TimeValue) => {
     const nextGroup = deriveRunningGroupIfComplete(value, userType);
@@ -166,8 +166,9 @@ const MyRunningEditContent = (): ReactElement => {
       <HiddenText role="status">{announcedGroupChangeNotice}</HiddenText>
       <HiddenText role="alert">{announcedSubmitFailure}</HiddenText>
       <TimeInput
-        errorText={recordError}
+        errorText={recordErrors?.errorText}
         label="10KM 러닝기록"
+        segmentErrors={recordErrors?.segmentErrors}
         value={values.record}
         onChange={handleRecordChange}
       />

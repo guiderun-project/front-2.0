@@ -1,3 +1,4 @@
+import type { EventCapacity } from './event';
 import type {
   AdditionalQuestionType,
   EventCategory,
@@ -5,6 +6,7 @@ import type {
   RunningGroup,
   UserType,
 } from './common';
+import type { ProgramPolicySubmission } from './program';
 
 export type EventApplyPath = {
   eventId: number;
@@ -25,6 +27,7 @@ export type EventApplyPostRequestBody = {
   detail?: string;
   competitionInfo?: CompetitionApplicationInfo;
   additionalAnswers?: AdditionalAnswer[];
+  programPolicyResponses?: ProgramPolicySubmission[];
 };
 
 export type EventApplyPostRequest = EventApplyPath & {
@@ -35,7 +38,10 @@ export type EventApplyPostResponse = {
   requestId: number;
 };
 
-export type EventApplyPatchRequestBody = EventApplyPostRequestBody;
+export type EventApplyPatchRequestBody = Omit<
+  EventApplyPostRequestBody,
+  'programPolicyResponses'
+>;
 
 export type EventApplyPatchRequest = EventApplyPath & {
   body: EventApplyPatchRequestBody;
@@ -82,6 +88,7 @@ export type EventApplicantListPath = EventApplyPath;
 
 export type EventApplicantListResponse = {
   summary: {
+    capacity?: EventCapacity;
     totalCount: number;
     viCount: number;
     guideCount: number;
@@ -111,6 +118,7 @@ export type EventApplicantFormResponse = {
     userId: string;
     name: string;
     type: UserType;
+    isFirstParticipation: boolean;
     birthDate: string | null;
     phoneNumber: string | null;
   };

@@ -35,8 +35,8 @@ import {
 } from '../utils';
 import {
   canChangeOrganizerGroup,
-  canManageEventOperations,
-  canManageEventPost,
+  canViewEventApplicantForm,
+  getEventPermissions,
   isEventOrganizer,
 } from '../utils/eventDetailPermissions';
 import { useKakaoShare } from './useKakaoShare';
@@ -115,15 +115,16 @@ export const useEventDetailPage = () => {
   const selectedTab = getEventDetailTabFromSection(searchParams.get('section'));
   const activeTab = canAccessProtectedTabs ? selectedTab : 'detail';
   const isOrganizer = isEventOrganizer(event);
-  const canManageEventActions = canManageEventOperations({ event, user });
-  const canManagePost = canManageEventPost({ event, user });
+  const permissions = getEventPermissions({ event, user });
+  const canViewApplicantForm = canViewEventApplicantForm({ event, user });
   const canExtractAttendanceList = user?.role === USER_ROLES.ADMIN;
-  const canShowOperationActionsInMenu =
-    canManageEventActions &&
-    !isOrganizer &&
-    event.recruitStatus !== 'RECRUIT_UPCOMING';
+  const showOperationsInMenu = !isOrganizer && event.recruitStatus !== 'RECRUIT_UPCOMING';
   const canOpenManagementSheet =
-    canManagePost || canExtractAttendanceList || canShowOperationActionsInMenu;
+    permissions.canEdit ||
+    permissions.canDelete ||
+    permissions.canCloseRecruitment ||
+    canExtractAttendanceList ||
+    (showOperationsInMenu && (permissions.canManageMatching || permissions.canManageAttendance));
   const organizerApplyGroup = event.viewer?.applyGroup ?? null;
   const organizerGroupAction: OrganizerGroupMenuAction | undefined =
     canChangeOrganizerGroup(event)
@@ -312,15 +313,15 @@ export const useEventDetailPage = () => {
   };
 
   const handleKakaoShare = () => {
-    shareLink(event.name, event.organizer.name);
+    shareLink(event.name, event.organizer.name, event.kakaoShareImageUrl);
   };
 
   return {
     activeTab,
     canAccessProtectedTabs,
     canExtractAttendanceList,
-    canManageEventActions,
-    canManagePost,
+    canViewApplicantForm,
+    permissions,
     canOpenManagementSheet,
     closeManagementSheet,
     closeOrganizerGroupSheet,
@@ -350,7 +351,7 @@ export const useEventDetailPage = () => {
     openRestrictedSheet,
     organizerApplyGroup,
     organizerGroupAction,
-    shouldShowOperationActionsInMenu: canShowOperationActionsInMenu,
+    showOperationsInMenu,
     viewerUserType: user?.type ?? null,
   };
 };

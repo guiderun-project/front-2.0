@@ -8,6 +8,7 @@ import {
   TRAINING_RECORD_LABELS,
   TRAINING_RECORD_SR_LABELS,
   deriveRunningGroupIfComplete,
+  getRunningRecordErrors,
   type RunnerRecordGroup,
 } from '@/constants';
 
@@ -20,18 +21,20 @@ const HOPE_PREFS_MAX_LENGTH = 100;
 
 const RECORD_GROUPS: readonly RunnerRecordGroup[] = ['A', 'B', 'C', 'D', 'E'];
 
-export const RecordStep = (): ReactElement => {
-  const { control, watch, setValue, getValues } =
-    useFormContext<SignupFormValues>();
+export const RecordStep = ({
+  showErrors,
+}: { showErrors: boolean }): ReactElement => {
+  const { control, watch, setValue, getValues } = useFormContext<SignupFormValues>();
   const runnerType = watch(SIGNUP_FIELD.DISABILITY_TYPE) ?? RUNNER_TYPE.GUIDE;
   const isGuide = runnerType === RUNNER_TYPE.GUIDE;
   const hasExperience = watch(SIGNUP_FIELD.HAS_EXPERIENCE);
   const record = watch(SIGNUP_FIELD.RECORD);
+  const recordErrors = showErrors ? getRunningRecordErrors(record) : undefined;
 
   // 러닝 그룹 자동 변경을 스크린리더에 알리는 안내(상시 마운트 status 리전에 주입)
   const [groupSyncNotice, setGroupSyncNotice] = useState('');
 
-  // 6글자가 다 채워지면 러닝 그룹을 기록에 맞춰 동기화한다. (이후 수동 수정도 다음 기록 입력에 덮인다)
+  // 시·분·초를 모두 입력하면 러닝 그룹을 기록에 맞춰 동기화한다.
   useEffect(() => {
     const syncedGroup = deriveRunningGroupIfComplete(record, runnerType);
 
@@ -77,10 +80,11 @@ export const RecordStep = (): ReactElement => {
       <Controller
         control={control}
         name={SIGNUP_FIELD.RECORD}
-        render={({ field, fieldState }) => (
+        render={({ field }) => (
           <TimeInput
-            errorText={fieldState.error?.message}
+            errorText={recordErrors?.errorText}
             label="10KM 러닝기록"
+            segmentErrors={recordErrors?.segmentErrors}
             value={field.value}
             onChange={field.onChange}
           />

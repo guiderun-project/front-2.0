@@ -14,6 +14,7 @@ import { RouterProvider } from 'react-router-dom';
 import {
   POSTHOG_PROJECT_TOKEN,
   captureApiError,
+  filterOAuthReplayRequest,
   registerSessionProperties,
 } from '@/api/core';
 import { baseURL } from '@/api/core/client';
@@ -56,6 +57,11 @@ const postHogOptions = {
     capture_unhandled_errors: true,
     capture_unhandled_rejections: true,
     capture_console_errors: false,
+  },
+  session_recording: {
+    // A custom replay filter replaces the SDK's default body scrubber.
+    recordBody: false,
+    maskCapturedNetworkRequestFn: filterOAuthReplayRequest,
   },
   loaded: registerSessionProperties,
 } as const;

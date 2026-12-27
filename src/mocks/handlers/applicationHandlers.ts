@@ -1,3 +1,5 @@
+import { getMockCapacity, isMockCapacityFull } from '@/mocks/eventCapacity';
+
 import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import type {
@@ -19,7 +21,8 @@ import {
   type MockUser,
   visibleRunningGroups,
 } from '@/mocks/fixtures';
-import { apiUrl, badRequest, notFound } from '@/mocks/http';
+import { apiError, apiUrl, badRequest, notFound, requireAuthorization } from '@/mocks/http';
+import { getMockEventPermissions, saveMockProgramResponses, validateMockProgramResponses } from '@/mocks/programs';
 
 const getApplicationEligibilityError = (
   event: MockEvent,
@@ -140,7 +143,23 @@ export const applicationHandlers: HttpHandler[] = [
         return competitionInfoError;
       }
 
+      const responseError = validateMockProgramResponses(
+        currentUser.userId, event.programId, body.programPolicyResponses,
+      );
+      if (responseError === 'invalid') return badRequest('올바른 응답을 선택해주세요.');
+      if (responseError === 'conflict') {
+        return apiError(409, '2214', '참여 안내가 변경됐어요. 다시 확인해주세요.');
+      }
+
+      if (getAppliedForms(eventId).some((form) => form.userId === currentUser.userId)) {
+        return apiError(400, '2207', '이미 신청한 모임이에요.');
+      }
+      if (isMockCapacityFull(event, currentUser.type)) {
+        return apiError(409, '2218', '모임 신청이 마감되었어요');
+      }
+
       const form = upsertCurrentUserForm(eventId, body);
+      saveMockProgramResponses(currentUser.userId, body.programPolicyResponses);
 
       return HttpResponse.json({ requestId: form.requestId });
     },
@@ -272,9 +291,20 @@ export const applicationHandlers: HttpHandler[] = [
 
   http.get<{ eventId: string; userId: string }>(
     apiUrl('/event/:eventId/forms/:userId'),
-    ({ params }) => {
+    ({ params, request }) => {
+      const unauthorized = requireAuthorization(request);
+      if (unauthorized) return unauthorized;
+
+      const event = findEvent(Number(params.eventId));
+      if (!event) return notFound('Event not found.');
+
+      const permissions = getMockEventPermissions(event, getCurrentUser(), false);
+      if (!permissions.canViewApplicantForm) {
+        return apiError(403, '2100', '신청서를 조회할 수 없어요.');
+      }
+
       const form = buildApplicantForm(
-        Number(params.eventId),
+        event.eventId,
         String(params.userId),
       );
 
@@ -288,10 +318,12 @@ export const applicationHandlers: HttpHandler[] = [
 
   http.get<{ eventId: string }>(apiUrl('/event/:eventId/forms'), ({ params }) => {
     const eventId = Number(params.eventId);
+    const event = findEvent(eventId);
+    if (!event) return notFound('Event not found.');
     const forms = getAppliedForms(eventId);
 
     return HttpResponse.json({
-      summary: getParticipantSummary(forms),
+      summary: { ...getParticipantSummary(forms), capacity: getMockCapacity(event) },
       groups: createApplicantGroups(eventId),
     });
   }),

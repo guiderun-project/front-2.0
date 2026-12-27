@@ -33,6 +33,8 @@
 
 검색어 원문과 모임 이름은 보내지 않는다. 검색 효과는 검색어 존재 여부, 길이, 결과 수와 결과 클릭으로 측정한다.
 
+OAuth 콜백의 인가 정보는 분석 초기화 전에 주소에서 제거한다. 세션 리플레이의 네트워크 기록에서도 OAuth 콜백과 인가 교환 요청을 제외하고, HTTP 본문 수집은 비활성화한다.
+
 ## 핵심 퍼널
 
 1. 가입: `signup_started → signup_step_viewed(step=terms) → signup_completed`

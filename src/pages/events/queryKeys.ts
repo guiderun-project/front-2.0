@@ -14,6 +14,6 @@ type EventListQueryParams = {
 
 export const eventListQueryKeys = {
   root: ["event-list"] as const,
-  list: (params: EventListQueryParams) =>
-    [...eventListQueryKeys.root, params] as const,
+  list: (params: EventListQueryParams, viewerId: string | null) =>
+    [...eventListQueryKeys.root, viewerId, params] as const,
 };

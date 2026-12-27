@@ -1,9 +1,10 @@
+import { eventListQueryKeys } from '../../queryKeys';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/api/core';
 import { api } from '@/api/services';
-import type { EventDetailResponse } from '@/api/types';
+import type { EventDetailResponse, EventProgramChange } from '@/api/types';
 import { useToast } from '@/components';
 import { APP_PATH } from '@/router/path';
 
@@ -25,16 +26,21 @@ export const useEventEditMutations = ({
   const { showToast } = useToast();
 
   const updateMutation = useMutation({
-    mutationFn: (values: EventFormValues) => {
+    mutationFn: ({ values, programChange, updateCapacity }: {
+      values: EventFormValues;
+      programChange?: EventProgramChange;
+      updateCapacity: boolean;
+    }) => {
       return api.event.updatePatch({
         eventId,
-        body: createEventUpdateRequest({
-          eventType: event.eventType,
-          values,
-        }),
+        body: {
+          ...createEventUpdateRequest({ eventType: event.eventType, values, updateCapacity }),
+          ...(programChange ? { programChange } : {}),
+        },
       });
     },
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       void queryClient.invalidateQueries({
         queryKey: eventDetailQueryKeys.detailRoot(eventId),
       });
@@ -50,13 +56,11 @@ export const useEventEditMutations = ({
         });
       }, 0);
     },
-    onError: (error) => {
-      window.alert(getApiErrorMessage(error, '모임 수정에 실패했어요.'));
-    },
   });
   const deleteMutation = useMutation({
     mutationFn: () => api.event.delete({ eventId }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       void queryClient.invalidateQueries({
         queryKey: eventDetailQueryKeys.root,
       });
@@ -77,7 +81,6 @@ export const useEventEditMutations = ({
   return {
     deleteEvent: deleteMutation.mutate,
     isDeletingEvent: deleteMutation.isPending,
-    isUpdatingEvent: updateMutation.isPending,
-    updateEvent: updateMutation.mutate,
+    updateEvent: updateMutation.mutateAsync,
   };
 };

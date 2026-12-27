@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { ConfirmPopup, PageLayout, QueryBoundary, Text } from '@/components';
 import { useAuth } from '@/contexts';
+import { GUIDERUN_INQUIRY_URL } from '@/constants/inquiry';
 import { APP_PATH } from '@/router/path';
 
 import { AccountMenu } from './components/AccountMenu';
@@ -17,7 +18,6 @@ import { useMyPage } from './hooks/useMyPage';
 
 const LOADING_MESSAGE = '마이페이지 정보를 불러오는 중이에요.';
 const ERROR_MESSAGE = '마이페이지 정보를 불러오지 못했어요.';
-const INQUIRY_URL = 'https://open.kakao.com/o/sB89yqNf';
 
 export const MyPage = (): ReactElement => {
   return (
@@ -43,7 +43,7 @@ const MyPageContent = (): ReactElement => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleInquiry = () => {
-    window.open(INQUIRY_URL, '_blank', 'noopener,noreferrer');
+    window.open(GUIDERUN_INQUIRY_URL, '_blank', 'noopener,noreferrer');
   };
 
   const handleLogout = async () => {

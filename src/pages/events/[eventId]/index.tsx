@@ -31,8 +31,8 @@ export const EventDetailPage = (): ReactElement => {
     activeTab,
     canAccessProtectedTabs,
     canExtractAttendanceList,
-    canManageEventActions,
-    canManagePost,
+    canViewApplicantForm,
+    permissions,
     canOpenManagementSheet,
     closeManagementSheet,
     closeOrganizerGroupSheet,
@@ -61,7 +61,7 @@ export const EventDetailPage = (): ReactElement => {
     openRestrictedSheet,
     organizerApplyGroup,
     organizerGroupAction,
-    shouldShowOperationActionsInMenu,
+    showOperationsInMenu,
     viewerUserType,
   } = useEventDetailPage();
   const trackedEventDetailIdRef = useRef<number | null>(null);
@@ -102,7 +102,7 @@ export const EventDetailPage = (): ReactElement => {
     selectedApplicantId,
   } = useEventApplicants({
     activeTab,
-    canViewApplicantForm: canManageEventActions,
+    canViewApplicantForm,
     canViewApplicants: canAccessProtectedTabs,
     eventId,
   });
@@ -192,7 +192,7 @@ export const EventDetailPage = (): ReactElement => {
               isError={applicantsQuery.isError}
               isPending={applicantsQuery.isPending}
               onApplicantClick={
-                canManageEventActions ? handleApplicantClick : undefined
+                canViewApplicantForm ? handleApplicantClick : undefined
               }
             />
           </Tabs.Panel>
@@ -228,14 +228,14 @@ export const EventDetailPage = (): ReactElement => {
       />
       <ManagementMenuSheet
         canExtractAttendanceList={canExtractAttendanceList}
-        canManagePost={canManagePost}
+        permissions={permissions}
         eventDate={event.schedule.date}
         eventId={eventId}
         eventName={event.name}
-        open={isManagementSheetOpen}
+        open={canOpenManagementSheet && isManagementSheetOpen}
         organizerGroupAction={organizerGroupAction}
         recruitStatus={event.recruitStatus}
-        showOperationActions={shouldShowOperationActionsInMenu}
+        showOperationActions={showOperationsInMenu}
         onClose={closeManagementSheet}
       />
       {organizerGroupAction && viewerUserType ? (
@@ -261,7 +261,7 @@ export const EventDetailPage = (): ReactElement => {
         eventCategory={event.eventCategory}
         eventType={event.eventType}
         isError={applicantFormQuery.isError}
-        isPending={applicantFormQuery.isPending}
+        isPending={applicantFormQuery.isPending || applicantFormQuery.isFetching}
         open={selectedApplicantId !== null}
         onClose={closeApplicantForm}
       />

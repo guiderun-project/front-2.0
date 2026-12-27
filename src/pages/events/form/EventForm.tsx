@@ -1,9 +1,9 @@
-import { useId, type KeyboardEvent, type ReactElement } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactElement } from "react";
 
 import styled from "@emotion/styled";
 import { Controller, type UseFormReturn } from "react-hook-form";
 
-import type { EventType } from "@/api/types";
+import type { EventApplicantCounts, EventProgramSummary, EventType } from "@/api/types";
 import {
   CheckBox,
   ConfirmPopup,
@@ -18,6 +18,8 @@ import {
 } from "@/components";
 
 import { AdditionalQuestionEditor } from "./components/AdditionalQuestionEditor";
+import { EventCapacityField, type CapacityFieldError } from "./components/EventCapacityField";
+import { EventProgramField } from "./components/EventProgramField";
 import { MaskedTimeInput } from "./components/MaskedTimeInput";
 import { RunningDistanceInput } from "./components/RunningDistanceInput";
 import {
@@ -31,6 +33,9 @@ import {
 import type { EventFormValues } from "./schema";
 
 type EventFormProps = {
+  applicantCounts?: EventApplicantCounts;
+  capacityError?: CapacityFieldError;
+  onCapacityApply?: () => void;
   eventType: EventType;
   form: UseFormReturn<EventFormValues>;
   mode: EventFormMode;
@@ -43,6 +48,9 @@ type EventFormProps = {
   onDelete?: () => void;
   isDeleting?: boolean;
   submitDisabled?: boolean;
+  submitCancelCount?: number;
+  showProgramField?: boolean;
+  currentProgram?: EventProgramSummary | null;
   /**
    * 모임 일시로 고를 수 있는 가장 이른 날짜(YYYY-MM-DD).
    * date picker 에서 이전 날짜를 아예 못 고르게 막는 용도로, 스키마 검증과 같은 값을 쓴다.
@@ -51,7 +59,11 @@ type EventFormProps = {
 };
 
 export const EventForm = ({
+  applicantCounts,
+  capacityError,
+  onCapacityApply,
   confirmOpen,
+  currentProgram,
   eventType,
   form,
   isDeleting = false,
@@ -63,11 +75,28 @@ export const EventForm = ({
   onDelete,
   onSubmit,
   submitDisabled = false,
+  submitCancelCount = 0,
+  showProgramField = false,
   minEventDate,
 }: EventFormProps): ReactElement => {
   const privateHelperId = useId();
   const timeFormatHintId = useId();
   const submitBlockedHintId = useId();
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (submitCancelCount === 0) {
+      return undefined;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      submitButtonRef.current?.focus();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [submitCancelCount]);
   const recruitStartDate = form.watch("recruitStartDate");
   const resolvedSubmitLabel =
     mode === EVENT_FORM_MODES.EDIT ? "수정완료" : "모임 만들기";
@@ -158,6 +187,14 @@ export const EventForm = ({
                   )}
                 />
               ) : null}
+
+              {showProgramField && (
+                <EventProgramField
+                  currentProgram={currentProgram}
+                  disabled={isSubmitting}
+                  form={form}
+                />
+              )}
 
               <Controller
                 control={form.control}
@@ -319,7 +356,7 @@ export const EventForm = ({
           <FormSection>
             <SectionHeader>
               <Text as="h2" color="text.secondary" font="body-m-sb">
-                모집 일정
+                모집 설정
               </Text>
             </SectionHeader>
             <TwoColumnFields>
@@ -355,6 +392,22 @@ export const EventForm = ({
                 )}
               />
             </TwoColumnFields>
+            <Controller
+              control={form.control}
+              name="capacity"
+              render={({ field }) => (
+                <EventCapacityField
+                  value={field.value}
+                  counts={applicantCounts}
+                  disabled={isSubmitting || isDeleting}
+                  error={capacityError}
+                  onApply={(value) => {
+                    field.onChange(value);
+                    onCapacityApply?.();
+                  }}
+                />
+              )}
+            />
           </FormSection>
 
           <Divider aria-hidden="true" />
@@ -385,6 +438,7 @@ export const EventForm = ({
               </FooterButton.Button>
             ) : null}
             <FooterButton.Button
+              ref={submitButtonRef}
               aria-describedby={
                 submitDisabled ? submitBlockedHintId : undefined
               }

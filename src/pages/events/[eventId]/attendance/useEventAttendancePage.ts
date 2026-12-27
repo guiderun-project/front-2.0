@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
-import { ANALYTICS_EVENT, getApiErrorMessage, trackEvent } from '@/api/core';
+import { ANALYTICS_EVENT, getApiErrorMessage, isApiError, trackEvent } from '@/api/core';
 import type { AttendanceParticipant, UserType } from '@/api/types';
 import { api } from '@/api/services';
 import { useToast } from '@/components';
@@ -22,7 +22,8 @@ import {
 import type { AttendancePageState } from './attendancePageState';
 import { attendanceQueryKeys } from './queryKeys';
 import { useEventDetailRoute } from '../EventDetailRouteContext';
-import { canManageEventOperations } from '../utils/eventDetailPermissions';
+import { eventDetailQueryKeys } from '../queryKeys';
+import { getEventPermissions } from '../utils/eventDetailPermissions';
 
 // participantName 과 participantType 은 API 입력이 아니라 낭독 문구·계측 속성용
 // 맥락 값이다. 성공 콜백에서 참가자 정보를 다시 조회하지 않도록 함께 실어 보낸다.
@@ -74,7 +75,7 @@ export const useEventAttendancePermission = () => {
   const { event } = useEventDetailRoute();
 
   return {
-    canManageAttendance: canManageEventOperations({ event, user }),
+    canManageAttendance: getEventPermissions({ event, user }).canManageAttendance,
   };
 };
 
@@ -205,6 +206,9 @@ export const useEventAttendancePage = (eventId: number) => {
       restoreFocusAfterUpdate(participant.userId);
     },
     onError: (error, participant) => {
+      if (isApiError(error) && error.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: eventDetailQueryKeys.detailRoot(eventId) });
+      }
       // 실패 시에는 포커스 복구가 실행되지 않으므로 stale 목적지를 정리한다.
       pendingFocusTargetsRef.current.delete(participant.userId);
       announceAssertively(
@@ -242,6 +246,9 @@ export const useEventAttendancePage = (eventId: number) => {
       restoreFocusAfterUpdate(participant.userId);
     },
     onError: (error, participant) => {
+      if (isApiError(error) && error.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: eventDetailQueryKeys.detailRoot(eventId) });
+      }
       // 실패 시에는 포커스 복구가 실행되지 않으므로 stale 목적지를 정리한다.
       pendingFocusTargetsRef.current.delete(participant.userId);
       announceAssertively(

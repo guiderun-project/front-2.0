@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { PageLayout } from '@/components/PageLayout';
 import { RoutePlaceholder } from '@/pages/_shared/RoutePlaceholder';
 
+import { ProgramPolicySheet } from '../../components/ProgramPolicySheet';
 import { TrainingSafetyPermissionSheet } from '../components/TrainingSafetyPermissionSheet';
 import { EventApplyCompleted } from './EventApplyCompleted';
 import { EventApplyForm } from './EventApplyForm';
@@ -24,12 +25,14 @@ export const EventApplyPage = (): ReactElement => {
     isMyFormError,
     isMyFormReady,
     isSubmitting,
+    isSubmitLocked,
     isTrainingSafetyAgreementPending,
     isUserPermissionError,
     isUserPermissionReady,
     isValidEventId,
     needsTrainingSafetyAgreement,
     submitErrorCount,
+    programSubmission,
     user,
   } = useEventApplyPage();
 
@@ -129,16 +132,31 @@ export const EventApplyPage = (): ReactElement => {
   }
 
   return (
-    <EventApplyForm
-      event={event}
-      form={form}
-      hasJustAgreedTrainingSafety={hasJustAgreedTrainingSafety}
-      isEditMode={isEditMode}
-      isSubmitting={isSubmitting}
-      submitErrorCount={submitErrorCount}
-      user={user}
-      onBack={handleBack}
-      onSubmit={handleSubmit}
-    />
+    <>
+      <EventApplyForm
+        event={event}
+        form={form}
+        hasJustAgreedTrainingSafety={hasJustAgreedTrainingSafety}
+        isEditMode={isEditMode}
+        isSubmitLocked={isSubmitLocked}
+        isSubmitting={isSubmitting}
+        submitCancelCount={programSubmission.cancelCount}
+        submitErrorCount={submitErrorCount}
+        user={user}
+        onBack={handleBack}
+        onSubmit={handleSubmit}
+      />
+      {programSubmission.sheet && (
+        <ProgramPolicySheet
+          key={programSubmission.sheet.revision}
+          policies={programSubmission.sheet.policies}
+          wasUpdated={programSubmission.sheet.wasUpdated}
+          isSubmitting={programSubmission.isBusy}
+          submitLabel="참여 신청하기"
+          onClose={programSubmission.close}
+          onSubmit={programSubmission.confirm}
+        />
+      )}
+    </>
   );
 };

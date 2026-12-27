@@ -1,20 +1,7 @@
-import type { TimeValue } from '@/components';
 import type { SignupCommonInfo, SignupPostRequest } from '@/api/types';
-import { RUNNER_TYPE, hasRunningRecord } from '@/constants';
+import { RUNNER_TYPE, formatRunningRecord } from '@/constants';
 
 import type { SignupFormValues } from '@/pages/signup/types';
-
-// 기록 입력을 API 전송용 "HH:MM:SS" 문자열로 만든다. 기록이 없으면 null.
-const formatDetailRecord = (record: TimeValue): string | null => {
-  if (!hasRunningRecord(record)) {
-    return null;
-  }
-
-  const pad = (value: string) =>
-    (Number(value) || 0).toString().padStart(2, '0');
-
-  return `${pad(record.hours)}:${pad(record.minutes)}:${pad(record.seconds)}`;
-};
 
 const emptyToNull = (value: string): string | null => {
   const trimmed = value.trim();
@@ -43,7 +30,7 @@ export const toSignupRequest = (
   // 러닝 그룹은 사용자가 고른 값을 그대로 보낸다. (10KM 기록 기반 자동 기본값 + 수정 가능)
   const runningGroup = values.recordDegree;
   // 10KM 기록은 항상 필수 입력이므로 경험 유무와 무관하게 전송한다. (0 입력 시 "00:00:00")
-  const detailRecord = formatDetailRecord(values.record);
+  const detailRecord = formatRunningRecord(values.record);
 
   if (values.disabilityType === RUNNER_TYPE.VI) {
     return {
