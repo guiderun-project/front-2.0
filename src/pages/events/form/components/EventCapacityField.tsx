@@ -14,10 +14,12 @@ const MODES = [
 ] as const;
 
 const FIELDS = [
-  { key: 'total', label: '전체 정원', count: 'totalCount' },
-  { key: 'vi', label: '시각장애러너', count: 'viCount' },
-  { key: 'guide', label: '가이드러너', count: 'guideCount' },
+  { key: 'total', label: '전체 정원', count: 'totalCount', mode: 'TOTAL' },
+  { key: 'vi', label: '시각장애러너', count: 'viCount', mode: 'BY_TYPE' },
+  { key: 'guide', label: '가이드러너', count: 'guideCount', mode: 'BY_TYPE' },
 ] as const;
+
+const REVEAL_DURATION = '240ms';
 
 type LimitKey = typeof FIELDS[number]['key'];
 export type CapacityFieldError = { field?: string; message: string };
@@ -52,9 +54,7 @@ export const EventCapacityField = ({ value, counts, disabled, error, onApply }: 
     if (error && !disabled && !open) trigger.current?.focus();
   }, [error, disabled, open]);
 
-  const activeFields = FIELDS.filter(({ key }) =>
-    mode === 'TOTAL' ? key === 'total' : mode === 'BY_TYPE' && key !== 'total',
-  );
+  const activeFields = FIELDS.filter((field) => field.mode === mode);
   const getError = (key: LimitKey, current?: number) => {
     const raw = draft[key];
     const amount = Number(raw);
@@ -132,48 +132,61 @@ export const EventCapacityField = ({ value, counts, disabled, error, onApply }: 
       >
         <SheetContent>
           <Options aria-label="제한 방식">
-            {MODES.map(([option, label]) => (
-              <Option key={option}>
-                <Radio aria-label={label} name={`${id}-mode`} checked={mode === option} onChange={() => {
-                  setMode(option);
-                  setAttempted(false);
-                  setServerError(undefined);
-                }} />
-                <Text as="span" aria-hidden={true} font="body-m-m">{label}</Text>
-              </Option>
-            ))}
-          </Options>
-          <Limits>
-            {activeFields.map(({ key, label, count }) => (
-              <Input
-                key={key}
-                controlRef={(input) => { controls.current[key] = input; }}
-                label={label}
-                aria-required={true}
-                autoComplete="off"
-                inputMode="numeric"
-                value={draft[key]}
-                trailing={<Text as="span" font="body-m-m">명</Text>}
-                helperText={counts ? `현재 ${counts[count]}명 신청` : undefined}
-                errorText={serverError?.field === `capacity.${key}`
-                  ? serverError.message
-                  : attempted ? getError(key, counts?.[count]) : undefined}
-                onChange={(event) => {
-                  const nextValue = event.target.value;
-                  if (!/^\d*$/.test(nextValue)) return;
+            {MODES.map(([option, label]) => {
+              const selected = mode === option;
+              const fields = FIELDS.filter((field) => field.mode === option);
 
-                  setDraft((previous) => ({ ...previous, [key]: nextValue }));
-                  setServerError(undefined);
-                }}
-              />
-            ))}
-          </Limits>
+              return (
+                <OptionCard key={option} data-selected={selected || undefined}>
+                  <Option>
+                    <Radio aria-label={label} name={`${id}-mode`} checked={selected} onChange={() => {
+                      setMode(option);
+                      setAttempted(false);
+                      setServerError(undefined);
+                    }} />
+                    <Text as="span" aria-hidden={true} font="body-m-m">{label}</Text>
+                  </Option>
+                  {fields.length > 0 && (
+                    <Reveal data-open={selected || undefined}>
+                      <RevealClip>
+                        <Limits>
+                          {fields.map(({ key, label: fieldLabel, count }) => (
+                            <Input
+                              key={key}
+                              controlRef={(input) => { controls.current[key] = input; }}
+                              label={fieldLabel}
+                              aria-required={true}
+                              autoComplete="off"
+                              inputMode="numeric"
+                              value={draft[key]}
+                              trailing={<Text as="span" font="body-m-m">명</Text>}
+                              helperText={counts ? `현재 ${counts[count]}명 신청` : undefined}
+                              errorText={!selected ? undefined
+                                : serverError?.field === `capacity.${key}` ? serverError.message
+                                  : attempted ? getError(key, counts?.[count]) : undefined}
+                              onChange={(event) => {
+                                const nextValue = event.target.value;
+                                if (!/^\d*$/.test(nextValue)) return;
+
+                                setDraft((previous) => ({ ...previous, [key]: nextValue }));
+                                setServerError(undefined);
+                              }}
+                            />
+                          ))}
+                          <Text as="p" color="text.secondary" font="detail-m-m">
+                            {option === 'BY_TYPE' && total !== undefined
+                              ? `주최자 포함 총 ${total}명까지 참여할 수 있어요.`
+                              : '주최자 1명이 참여 인원에 포함돼요.'}
+                          </Text>
+                        </Limits>
+                      </RevealClip>
+                    </Reveal>
+                  )}
+                </OptionCard>
+              );
+            })}
+          </Options>
           {generalError && <Text as="p" role="alert" color="text.danger" font="detail-m-m">{generalError}</Text>}
-          {mode !== 'UNLIMITED' && (
-            <Text as="p" color="text.secondary" font="detail-m-m">
-              {total === undefined ? '주최자 1명이 참여 인원에 포함돼요.' : `주최자 포함 총 ${total}명까지 참여할 수 있어요.`}
-            </Text>
-          )}
         </SheetContent>
       </BottomSheet>
     </>
@@ -200,15 +213,43 @@ const SheetContent = styled.div(({ theme }) => ({
   '& p': { margin: 0 },
 }));
 
-const Options = styled.fieldset({ border: 0, margin: 0, padding: 0, minWidth: 0 });
-
-const Option = styled.label(({ theme }) => ({
-  display: 'flex', alignItems: 'center', minHeight: theme.pxToRem(44),
-  gap: theme.spacing.md, cursor: 'pointer',
+const Options = styled.fieldset(({ theme }) => ({
+  display: 'grid', gap: theme.spacing.md,
+  border: 0, margin: 0, padding: 0, minWidth: 0,
 }));
 
+const OptionCard = styled.div(({ theme }) => ({
+  minWidth: 0, borderRadius: theme.radius.md,
+  border: `1px solid ${theme.color.border.default}`, backgroundColor: theme.color.bg.default,
+  transition: 'border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease',
+  '&[data-selected="true"]': {
+    borderColor: theme.color.border.brand,
+    boxShadow: `inset 0 0 0 1px ${theme.color.border.brand}`,
+    backgroundColor: theme.color.bg['brand-soft'],
+  },
+  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+}));
+
+const Option = styled.label(({ theme }) => ({
+  display: 'flex', alignItems: 'center', minHeight: theme.pxToRem(54),
+  gap: theme.spacing.md, padding: `${theme.spacing.md} ${theme.spacing.xl}`, cursor: 'pointer',
+}));
+
+const Reveal = styled.div({
+  display: 'grid', gridTemplateRows: '0fr', visibility: 'hidden',
+  transition: `grid-template-rows ${REVEAL_DURATION} cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear ${REVEAL_DURATION}`,
+  '&[data-open="true"]': { gridTemplateRows: '1fr', visibility: 'visible', transitionDelay: '0s' },
+  '&[data-open="true"] > div': { opacity: 1 },
+  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+});
+
+const RevealClip = styled.div({
+  minHeight: 0, overflow: 'hidden', opacity: 0,
+  transition: 'opacity 160ms ease',
+  '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+});
+
 const Limits = styled.div(({ theme }) => ({
-  display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr))',
-  gap: theme.spacing.md,
-  '&:empty': { display: 'none' },
+  display: 'grid', gap: theme.spacing.md,
+  padding: `0 ${theme.spacing.xl} ${theme.spacing.xl}`,
 }));
