@@ -47,6 +47,7 @@ export const ANALYTICS_EVENT = {
   ATTENDANCE_LIST_EXPORTED: 'attendance_list_exported',
   APPLICANT_ROW_CLICKED: 'applicant_row_clicked',
   UPCOMING_EVENT_CARD_CLICKED: 'upcoming_event_card_clicked',
+  RECAP_ENTRY_CLICKED: 'recap_entry_clicked',
 } as const;
 
 export type AnalyticsEventName =

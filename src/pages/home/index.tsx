@@ -15,6 +15,7 @@ import { APP_PATH } from "@/router/path";
 import { ActivitySummary } from "@/pages/home/components/ActivitySummary";
 import { HomeHeader } from "@/pages/home/components/HomeHeader";
 import { HomeQuickActions } from "@/pages/home/components/HomeQuickActions";
+import { HomeRecapEntry } from "@/pages/home/components/HomeRecapEntry";
 import { UpcomingEventList } from "@/pages/home/components/UpcomingEventList";
 
 const SUMMARY_LOADING_MESSAGE = "활동 요약을 불러오는 중이에요.";
@@ -38,7 +39,10 @@ export const MainPage = (): ReactElement => {
     <PageLayout background="bg.subtle" gradient="gradient.bg.brand-main">
       <HomeHeader />
       <Content>
-        <SearchEntry to={APP_PATH.EVENT_SEARCH} />
+        <EntryGroup>
+          <SearchEntry to={APP_PATH.EVENT_SEARCH} />
+          <HomeRecapEntry />
+        </EntryGroup>
 
         <QueryBoundary
           errorMessage={SUMMARY_ERROR_MESSAGE}
@@ -65,3 +69,8 @@ const Content = styled.div(({ theme }) => ({
   paddingInline: theme.spacing["2xl"],
   paddingBottom: theme.spacing.md,
 }));
+
+const EntryGroup = styled.div({
+  display: "flex",
+  flexDirection: "column",
+});
