@@ -5,6 +5,7 @@ import { useFeatureFlagEnabled } from '@posthog/react';
 import { Link } from 'react-router-dom';
 
 import { ANALYTICS_EVENT, isPostHogEnabled, trackEvent } from '@/api/core';
+import { RECAP_HOME_BANNER_STATE } from '@/pages/recap/2026/analytics';
 import { APP_PATH } from '@/router/path';
 
 import recapBannerImage from '@/pages/home/assets/recap-2026-banner.webp';
@@ -33,6 +34,7 @@ export const HomeRecapEntry = (): ReactElement | null => {
   return (
     <Wrapper>
       <EntryLink
+        state={RECAP_HOME_BANNER_STATE}
         to={APP_PATH.RECAP_2026}
         onClick={() => trackEvent(ANALYTICS_EVENT.RECAP_ENTRY_CLICKED)}
       >

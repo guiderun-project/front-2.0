@@ -1,7 +1,10 @@
 import styled from '@emotion/styled';
 import { useState, type ReactElement } from 'react';
 
+import { ANALYTICS_EVENT } from '@/api/core';
 import { HiddenText } from '@/components';
+
+import { toCardProperties } from '../analytics';
 import { CardCanvas } from '../components/CardCanvas';
 import { CardZoom } from '../components/CardZoom';
 import { firework, floatY } from '../components/motion';
@@ -40,7 +43,7 @@ const PARTICLES = BURSTS.flatMap((firework, order) =>
   }),
 );
 
-export const RevealStep = ({ user, cards, revealed, onReveal, onNext }: StepProps): ReactElement => {
+export const RevealStep = ({ user, cards, revealed, onReveal, onNext, track }: StepProps): ReactElement => {
   // 모아보기에서 돌아오면 이미 공개된 상태로 보여준다.
   const [flipped, setFlipped] = useState(revealed);
   const [burstNow] = useState(!revealed);
@@ -112,6 +115,7 @@ export const RevealStep = ({ user, cards, revealed, onReveal, onNext }: StepProp
             onClick={() => {
               setFlipped(true);
               onReveal();
+              track(ANALYTICS_EVENT.RECAP_CARD_REVEALED, toCardProperties(primary, cards.length));
             }}
             type="button"
           >

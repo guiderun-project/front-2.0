@@ -1,3 +1,4 @@
+import type { RecapTrack } from '../analytics';
 import type { Member, RecapGlobalStats, RecapSession, RunnerCard, Slide } from '../types';
 
 export type StepProps = {
@@ -14,4 +15,5 @@ export type StepProps = {
   onPrev: () => void;
   onNext: () => void;
   onRestart: () => void;
+  track: RecapTrack;
 };

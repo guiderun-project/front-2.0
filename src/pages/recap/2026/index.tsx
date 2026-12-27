@@ -1,8 +1,9 @@
 import { Global, css } from '@emotion/react';
 import { useQuery } from '@tanstack/react-query';
-import { Suspense, lazy, useCallback, useMemo, useState, type ReactElement } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
+import { ANALYTICS_EVENT, trackEvent } from '@/api/core';
 import { PageLayout } from '@/components';
 import { APPROVED_ROLES } from '@/constants';
 import { useAuth } from '@/contexts';
@@ -10,6 +11,7 @@ import { APP_PATH } from '@/router/path';
 import { colorModeCssVariables, gradientModeCssVariables } from '@/styles/tokens';
 import { getTodayISODate } from '@/utils/date';
 
+import { getRecapEntry, type RecapTrack } from './analytics';
 import { IconButton, StoryFrame } from './components/StoryFrame';
 import { fetchRecapData, fetchScenarioData, type RecapViewer } from './data/recapApi';
 import type { ScenarioId } from './data/scenarios';
@@ -61,7 +63,10 @@ const recapDarkScope = css`
 
 export const RecapPage = (): ReactElement => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user: authUser, isAuthReady } = useAuth();
+  const [entry] = useState(() => getRecapEntry(location.search, location.state));
+  const [devUsed, setDevUsed] = useState(false);
   const [scenarioId, setScenarioId] = useState<ScenarioId | null>(null);
   const [forceError, setForceError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -118,6 +123,27 @@ export const RecapPage = (): ReactElement => {
     .slice(0, safeIndex)
     .reduce((found, id, index) => (isWaitStep(id) ? found : index), -1);
 
+  const viewerKind = session?.kind ?? viewer;
+  const isParticipant = stats ? stats.a > 0 : null;
+  const track = useCallback<RecapTrack>(
+    (event, properties) => {
+      if (devUsed) return;
+      trackEvent(event, { viewer_kind: viewerKind, is_participant: isParticipant, entry, ...properties });
+    },
+    [devUsed, viewerKind, isParticipant, entry],
+  );
+  const stepCount = contentSteps.length;
+  const loadFailed = recapQuery.isError;
+
+  useEffect(() => {
+    if (!stepId || stepNumber === null) return;
+    track(ANALYTICS_EVENT.RECAP_STEP_VIEWED, { step_id: stepId, step_number: stepNumber, step_count: stepCount });
+  }, [stepId, stepNumber, stepCount, track]);
+
+  useEffect(() => {
+    if (loadFailed) track(ANALYTICS_EVENT.RECAP_LOAD_FAILED);
+  }, [loadFailed, track]);
+
   const goTo = useCallback((index: number) => setStepIndex(Math.max(0, index)), []);
   const restart = () => {
     setForceError(false);
@@ -146,7 +172,10 @@ export const RecapPage = (): ReactElement => {
     if (status !== 'ready' || !data || !session || stepId === null) {
       return (
         <LoadingStep
-          onRetry={() => setReloadKey((value) => value + 1)}
+          onRetry={() => {
+            track(ANALYTICS_EVENT.RECAP_CTA_CLICKED, { cta: 'retry', step_id: 'loading' });
+            setReloadKey((value) => value + 1);
+          }}
           status={status === 'error' ? 'error' : 'loading'}
         />
       );
@@ -169,6 +198,7 @@ export const RecapPage = (): ReactElement => {
         revealed={revealed}
         sessionKind={session.kind}
         slide={slides.find((slide) => slide.id === stepId) ?? null}
+        track={track}
         user={user}
       />
     );
@@ -179,9 +209,12 @@ export const RecapPage = (): ReactElement => {
       <Global styles={[recapFontFaces, recapDarkScope]} />
       <StoryFrame
         canGoPrev={canGoPrev}
-        onClose={() => navigate(APP_PATH.HOME)}
+        onClose={() => {
+          track(ANALYTICS_EVENT.RECAP_CLOSED, { step_id: stepId ?? 'loading' });
+          navigate(APP_PATH.HOME);
+        }}
         onPrev={() => goTo(prevIndex)}
-        stepCount={contentSteps.length}
+        stepCount={stepCount}
         stepKey={stepId ?? 'loading'}
         stepLabel={stepId ? STEP_LABEL[stepId] : '로딩'}
         stepNumber={stepNumber}
@@ -220,7 +253,12 @@ export const RecapPage = (): ReactElement => {
         }
         tools={
           DevPanel && (
-            <IconButton aria-label="프로토타입 설정 패널 열기" onClick={() => setDevOpen(true)} type="button">
+            <IconButton aria-label="프로토타입 설정 패널 열기" onClick={() => {
+                setDevUsed(true);
+                setDevOpen(true);
+              }}
+              type="button"
+            >
               DEV
             </IconButton>
           )
