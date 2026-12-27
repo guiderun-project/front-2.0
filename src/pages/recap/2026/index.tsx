@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/components';
 import { APP_PATH } from '@/router/path';
 import { colorModeCssVariables, gradientModeCssVariables } from '@/styles/tokens';
+import { getTodayISODate } from '@/utils/date';
 
 import { DevPanel } from './components/DevPanel';
 import { IconButton, StoryFrame } from './components/StoryFrame';
@@ -65,6 +66,7 @@ export const RecapPage = (): ReactElement => {
   const [revealed, setRevealed] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [devOpen, setDevOpen] = useState(false);
+  const [today] = useState(getTodayISODate);
 
   const requestKey = `${scenarioId}:${forceError}:${reloadKey}`;
 
@@ -85,7 +87,10 @@ export const RecapPage = (): ReactElement => {
 
   const session = data?.session ?? null;
   const user = session?.kind === 'member' ? session.user : null;
-  const stats = useMemo(() => (user ? { ...deriveStats(user), ...overrides } : null), [user, overrides]);
+  const stats = useMemo(
+    () => (user ? { ...deriveStats(user, today), ...overrides } : null),
+    [user, today, overrides],
+  );
   const slides = useMemo<Slide[]>(() => {
     if (!data) return [];
     const { global } = data;

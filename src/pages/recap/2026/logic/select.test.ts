@@ -7,7 +7,7 @@ import { deriveStats } from './stats';
 const run = (id: string) => {
   const { global, session } = SCENARIOS.find((s) => s.id === id)!.build();
   if (session.kind !== 'member') throw new Error('member scenario expected');
-  return { stats: deriveStats(session.user), global };
+  return { stats: deriveStats(session.user, '2026-12-31'), global };
 };
 
 /** 기획서 7장 ‘규칙 검증 케이스’에 맞춘 가상 사용자 */

@@ -11,7 +11,6 @@ import {
 } from './dates';
 
 export const RECAP_YEAR = 2026;
-/** 며칠째인지 세는 기준일. 여는 날에 따라 달라지지 않게 연말로 고정한다. */
 export const RECAP_END_DATE = '2026-12-31';
 
 const WEEKDAY = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
@@ -62,7 +61,7 @@ const fullYearsSince = (date: string): number => {
   return endYear - year - (endMonth < month || (endMonth === month && endDay < day) ? 1 : 0);
 };
 
-export const deriveStats = (member: Member): Stats => {
+export const deriveStats = (member: Member, today: string): Stats => {
   const dates = member.attendance.map((item) => item.date).sort();
   const months = Array.from({ length: 12 }, (_, i) => dates.filter((date) => getMonth(date) === i + 1).length);
   const peak = Math.max(0, ...months);
@@ -106,8 +105,8 @@ export const deriveStats = (member: Member): Stats => {
     secondGap: firstThisYear && all.length >= 2 ? countDaysSince(all[0], all[1]) - 1 : null,
     firstRaceThisYear: member.firstRaceDate?.startsWith(String(RECAP_YEAR)) ?? false,
     y: member.firstDate ? fullYearsSince(member.firstDate) + 1 : 0,
-    fday: member.firstDate ? countDaysSince(member.firstDate, RECAP_END_DATE) : 0,
-    sday: countDaysSince(since, RECAP_END_DATE),
+    fday: member.firstDate ? countDaysSince(member.firstDate, today) : 0,
+    sday: countDaysSince(since, today),
     joinedThisYear: member.joinedAt.startsWith(String(RECAP_YEAR)),
     p: partners === null ? null : partners.length,
     n: (partners ?? []).filter((p) => p.newThisYear).length,
