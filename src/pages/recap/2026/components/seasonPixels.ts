@@ -84,6 +84,3 @@ export const seasonPixelPath = (season: Season): string =>
   GRIDS[season]
     .flatMap((row, y) => [...row].map((cell, x) => (cell === '#' ? `M${x} ${y}h1v1h-1z` : '')))
     .join('');
-
-export const seasonPixelSvg = (season: Season): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="${seasonPixelPath(season)}"/></svg>`;

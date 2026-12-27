@@ -1,7 +1,6 @@
 import styled from '@emotion/styled';
 import type { ReactElement } from 'react';
 
-import CongratsGraphic from '@/assets/graphics/congrats.svg?react';
 import RunnerGraphic from '@/assets/graphics/main.svg?react';
 import PairGraphic from '@/assets/graphics/welcome.svg?react';
 import { useContrastMode } from '@/styles/useContrastMode';
@@ -11,21 +10,19 @@ import { RunnerMotion } from './RunnerMotion';
 const WIDTH = {
   pair: 'min(100%, 250px, 27dvh)',
   runner: 'min(150px, 18dvh)',
-  congrats: 'min(96px, 10dvh)',
-  cardBack: '82%',
 };
 
 type PixelArtProps = { name: keyof typeof WIDTH; animated?: boolean; width?: number; thin?: boolean };
 
 /**
- * 러너는 모션, 나머지는 서비스의 픽셀 SVG.
+ * 러너는 모션으로 보여준다.
  * 고대비 모드에서는 글자색을 따라가는 SVG 를 써서 면과 같은 색이 되지 않게 한다.
  */
 export const PixelArt = ({ name, animated = true, width, thin }: PixelArtProps): ReactElement => {
   const isHighContrast = useContrastMode().contrastMode === 'high';
-  const still = { pair: PairGraphic, cardBack: PairGraphic, runner: RunnerGraphic, congrats: CongratsGraphic };
+  const still = { pair: PairGraphic, runner: RunnerGraphic };
   const Still = still[name];
-  const moving = !isHighContrast && (name === 'pair' || name === 'runner');
+  const moving = !isHighContrast;
 
   return (
     <Wrap aria-hidden="true" style={{ width: width ?? WIDTH[name] }}>

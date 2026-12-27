@@ -5,7 +5,6 @@ import { useState, type CSSProperties, type ReactElement, type ReactNode } from 
 import { HIGH_CONTRAST_SELECTOR, highContrastBoundary } from '@/styles/highContrastStyles';
 
 import { PANEL, RECAP_COLOR } from '../palette';
-import { ArtToneContext } from './artTone';
 import { GRAIN_TILE, makeGrainTile } from './grainTile';
 import { SHORT_SCREEN } from './ui';
 
@@ -40,12 +39,10 @@ export const RecapPanel = ({ title, label, heading, art, chart = false, children
       <Art aria-hidden="true">{art}</Art>
     </Head>
     <Label>{label}</Label>
-    <ArtToneContext.Provider value="onLight">
-      <Inner data-number={chart ? undefined : ''}>
-        <InnerHeading>{heading}</InnerHeading>
-        {children}
-      </Inner>
-    </ArtToneContext.Provider>
+    <Inner data-number={chart ? undefined : ''}>
+      <InnerHeading>{heading}</InnerHeading>
+      {children}
+    </Inner>
     {after}
   </Card>
   );

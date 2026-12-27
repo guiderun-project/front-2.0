@@ -1,6 +1,5 @@
 import { ANALYTICS_EVENT } from '@/api/core';
 
-import type { RecapViewer } from './data/recapApi';
 import type { RunnerCard } from './types';
 
 /** 리캡 공유로 들어온 링크를 구분한다. vite.config.ts 의 og:url 과 같은 값이어야 한다. */
@@ -22,12 +21,6 @@ export type RecapEventName =
 export type RecapCta = 'login' | 'signup' | 'home' | 'next_event' | 'restart' | 'retry';
 
 export type RecapTrack = (event: RecapEventName, properties?: Record<string, unknown>) => void;
-
-export type RecapCommonProperties = {
-  viewer_kind: RecapViewer;
-  is_participant: boolean | null;
-  entry: RecapEntry;
-};
 
 export const getRecapEntry = (search: string, state: unknown): RecapEntry => {
   if (new URLSearchParams(search).get('share') === new URLSearchParams(SHARE_QUERY).get('share')) {

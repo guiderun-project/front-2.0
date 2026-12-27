@@ -10,12 +10,11 @@ type CardCanvasProps = {
   card: RunnerCard | null;
   /** 1 = 1080 × 1520. 미리보기는 0.5, 갤러리는 0.25 */
   scale?: number;
-  className?: string;
   decorative?: boolean;
 };
 
 /** 저장 이미지와 같은 drawCard 로 그린 미리보기 */
-export const CardCanvas = ({ card, scale = 0.5, className, decorative = false }: CardCanvasProps): ReactElement => {
+export const CardCanvas = ({ card, scale = 0.5, decorative = false }: CardCanvasProps): ReactElement => {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -38,7 +37,6 @@ export const CardCanvas = ({ card, scale = 0.5, className, decorative = false }:
     <canvas
       aria-hidden={decorative || undefined}
       aria-label={decorative ? undefined : buildCardDescription(card)}
-      className={className}
       height={Math.round(CARD_HEIGHT * scale)}
       ref={ref}
       role={decorative ? undefined : 'img'}

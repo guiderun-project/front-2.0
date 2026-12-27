@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 
 import { HiddenText } from '@/components';
 import { HIGH_CONTRAST_SELECTOR, highContrastBoundary } from '@/styles/highContrastStyles';
-import { RECAP_COLOR, RECAP_FONT, RECAP_POINT_FONT } from '../palette';
-import { popIn, useCountUp } from './motion';
+import { RECAP_COLOR, RECAP_FONT } from '../palette';
+import { useCountUp } from './motion';
 import { FooterSlotContext } from './footerSlot';
 import { SnowDrift } from './SnowDrift';
 
@@ -101,23 +101,6 @@ export const Lead = styled.p(({ theme }) => ({
   wordBreak: 'keep-all',
 }));
 
-export const Strong = styled.strong({
-  color: RECAP_COLOR.accent,
-  fontWeight: 700,
-});
-
-/** 홈 화면의 "200KM"처럼 포인트 서체 + 브랜드 색으로 키운 숫자 */
-export const BigNumber = styled.span({
-  display: 'inline-block',
-  margin: '0 0.06em',
-  color: RECAP_COLOR.brandText,
-  fontFamily: RECAP_POINT_FONT, letterSpacing: 0,
-  fontWeight: 700,
-  fontSize: '1.3em',
-  lineHeight: 1,
-  verticalAlign: '-0.06em',
-});
-
 const buttonBase = (theme: { spacing: Record<string, string>; radius: Record<string, string>; pxToRem: (n: number) => string }) => ({
   display: 'flex',
   alignItems: 'center',
@@ -165,11 +148,6 @@ export const SecondaryButton = styled.button(({ theme }) => ({
   [HIGH_CONTRAST_SELECTOR]: { ...highContrastBoundary },
 }));
 
-export const Appear = styled.div({
-  animation: `${popIn} 520ms both`,
-  [REDUCED_MOTION]: { animation: 'none' },
-});
-
 type CountProps = { value: number; suffix?: string };
 
 /** 시각적으로는 올라가는 숫자, 스크린리더에는 최종 값만 전달한다. */
@@ -195,31 +173,6 @@ export const Chevron = ({ to }: { to: 'left' | 'right' }): ReactElement => (
     <path d={to === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
   </svg>
 );
-
-/** 화면 제목 아래의 설명 문장. 본문 서체를 쓴다. */
-export const Statement = styled.p(({ theme }) => ({
-  margin: 0,
-  fontFamily: RECAP_FONT,
-  fontSize: theme.pxToRem(17),
-  fontWeight: 500,
-  lineHeight: 1.5,
-  color: RECAP_COLOR.navy,
-  overflowWrap: 'anywhere',
-  wordBreak: 'keep-all',
-  [SHORT_SCREEN]: { fontSize: theme.pxToRem(15) },
-  '& strong': { fontWeight: 700 },
-}));
-
-/** 화면에서 가장 크게 보여주는 숫자나 이름 */
-export const Hero = styled.p(({ theme }) => ({
-  margin: 0,
-  fontFamily: RECAP_POINT_FONT, letterSpacing: 0,
-  fontWeight: 800,
-  fontSize: theme.pxToRem(56),
-  lineHeight: 1.1,
-  color: RECAP_COLOR.brandText,
-  [SHORT_SCREEN]: { fontSize: theme.pxToRem(44) },
-}));
 
 /** 점선 사이에 두 값을 나란히 보여준다. */
 export const StatPair = ({ items }: { items: { label: string; value: ReactNode }[] }): ReactElement => (

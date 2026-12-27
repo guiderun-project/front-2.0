@@ -40,11 +40,6 @@ export const SEASON_LABEL: Record<Season, string> = {
 export const uniqueSorted = (dates: readonly string[]): string[] =>
   [...new Set(dates)].sort();
 
-export const computeSeasons = (dates: readonly string[]): Season[] => {
-  const found = new Set(dates.map(getSeason));
-  return SEASON_ORDER.filter((season) => found.has(season));
-};
-
 /** 같은 주에 여러 번 참여해도 한 주로 계산한다. */
 export const computeMaxConsecutiveWeeks = (dates: readonly string[]): number => {
   const weeks = [...new Set(dates.map(getWeekIndex))].sort((a, b) => a - b);
@@ -77,25 +72,9 @@ export const getLongestStreak = (dates: readonly string[]): { from: string; to: 
   return best && { from: best.from, to: best.to };
 };
 
-export const countWeekday = (dates: readonly string[], day: number): number =>
-  uniqueSorted(dates).filter((date) => getDayOfWeek(date) === day).length;
-
-/** 가장 많이 달린 계절. 동률이면 봄→겨울 순으로 앞선 계절 */
-export const getTopSeason = (dates: readonly string[]): { season: Season; count: number } | null => {
-  let top: { season: Season; count: number } | null = null;
-  for (const season of SEASON_ORDER) {
-    const count = dates.filter((date) => getSeason(date) === season).length;
-    if (count > 0 && (!top || count > top.count)) top = { season, count };
-  }
-  return top;
-};
-
 /** from 을 1일째로 센 to 까지의 일수 */
 export const countDaysSince = (from: string, to: string): number =>
   toUtcDays(to) - toUtcDays(from) + 1;
-
-export const daysInMonth = (year: number, month: number): number =>
-  new Date(Date.UTC(year, month, 0)).getUTCDate();
 
 export const formatDateKo = (date: string): string => {
   const [, month, day] = date.split('-').map(Number);

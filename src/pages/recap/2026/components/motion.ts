@@ -44,35 +44,10 @@ export const floatY = keyframes`
   50% { transform: translateY(-10px); }
 `;
 
-export const drift = keyframes`
-  from { transform: translate(0, 0) scale(1); }
-  to { transform: translate(40px, 50px) scale(1.15); }
-`;
-
-export const twinkle = keyframes`
-  0%, 100% { opacity: 0.25; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.1); }
-`;
-
-export const popIn = keyframes`
-  from { opacity: 0; transform: translateY(14px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-`;
-
-export const fillIn = keyframes`
-  from { opacity: 0; transform: scale(0.2); }
-  to { opacity: 1; transform: scale(1); }
-`;
-
 /** 터지기 전(지연 시간)에는 보이지 않는다. */
 export const firework = keyframes`
   0% { opacity: 0; transform: translate(0, 0) scale(1); }
   8% { opacity: 1; }
   70% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); }
-`;
-
-export const bob = keyframes`
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
 `;

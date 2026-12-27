@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import { useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 
 import { RECAP_COLOR, RECAP_FONT } from '../palette';
 import type { RunnerCard } from '../types';
@@ -8,15 +8,13 @@ import { SecondaryButton } from './ui';
 
 type CardZoomProps = {
   card: RunnerCard;
-  className?: string;
-  style?: CSSProperties;
 };
 
 /**
  * 카드 아래의 '크게 보기' 버튼과 확대 창. 부모는 position: relative 여야 한다.
  * 네이티브 dialog 를 써서 초점 가두기, Esc 닫기, 닫은 뒤 초점 복귀를 브라우저에 맡긴다.
  */
-export const CardZoom = ({ card, className, style }: CardZoomProps): ReactElement => {
+export const CardZoom = ({ card }: CardZoomProps): ReactElement => {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const show = () => {
@@ -27,7 +25,7 @@ export const CardZoom = ({ card, className, style }: CardZoomProps): ReactElemen
   return (
     <>
       {/* 카드 탭은 마우스·터치 전용 지름길이라 낭독과 탭 순서에서 뺀다 */}
-      <Trigger aria-hidden="true" className={className} onClick={show} style={style} tabIndex={-1} type="button" />
+      <Trigger aria-hidden="true" onClick={show} tabIndex={-1} type="button" />
       <Chips>
         <ZoomChip aria-haspopup="dialog" onClick={show} type="button">
           <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16">
