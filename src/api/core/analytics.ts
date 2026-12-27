@@ -48,6 +48,13 @@ export const ANALYTICS_EVENT = {
   APPLICANT_ROW_CLICKED: 'applicant_row_clicked',
   UPCOMING_EVENT_CARD_CLICKED: 'upcoming_event_card_clicked',
   RECAP_ENTRY_CLICKED: 'recap_entry_clicked',
+  RECAP_STEP_VIEWED: 'recap_step_viewed',
+  RECAP_CARD_REVEALED: 'recap_card_revealed',
+  RECAP_CARD_SAVED: 'recap_card_saved',
+  RECAP_SHARE_CLICKED: 'recap_share_clicked',
+  RECAP_CTA_CLICKED: 'recap_cta_clicked',
+  RECAP_CLOSED: 'recap_closed',
+  RECAP_LOAD_FAILED: 'recap_load_failed',
 } as const;
 
 export type AnalyticsEventName =

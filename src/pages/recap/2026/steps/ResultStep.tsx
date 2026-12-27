@@ -3,11 +3,13 @@ import styled from '@emotion/styled';
 import { useState, type CSSProperties, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { ANALYTICS_EVENT } from '@/api/core';
 import { HiddenText } from '@/components';
 import { useToast } from '@/components/Toast';
 import { APP_PATH } from '@/router/path';
 import { HIGH_CONTRAST_SELECTOR, highContrastBoundary } from '@/styles/highContrastStyles';
 
+import { SHARE_QUERY, toCardProperties } from '../analytics';
 import { CardCanvas } from '../components/CardCanvas';
 import { Chip } from '../components/CardZoom';
 import {
@@ -56,10 +58,7 @@ const copyToClipboard = async (text: string): Promise<boolean> => {
   }
 };
 
-/** 리캡 공유로 들어온 링크를 구분한다. vite.config.ts 의 og:url 과 같은 값이어야 한다. */
-const SHARE_QUERY = '?share=recap2026';
-
-export const ResultStep = ({ global, user, cards, onRestart }: StepProps): ReactElement => {
+export const ResultStep = ({ global, user, cards, onRestart, track }: StepProps): ReactElement => {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [selected, setSelected] = useState(0);
@@ -91,8 +90,10 @@ export const ResultStep = ({ global, user, cards, onRestart }: StepProps): React
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      track(ANALYTICS_EVENT.RECAP_CARD_SAVED, { ...toCardProperties(card, cards.length), result: 'success' });
       showToast({ type: 'success', icon: 'check-lined', content: '이미지를 저장했어요', placement: 'bottom', surface: 'light', duration: 1500 });
     } catch {
+      track(ANALYTICS_EVENT.RECAP_CARD_SAVED, { ...toCardProperties(card, cards.length), result: 'error' });
       showToast({ type: 'error', icon: 'alert-circle-filled', content: '이미지를 저장하지 못했어요', placement: 'bottom', surface: 'light', duration: 1500 });
     } finally {
       setBusy(null);
@@ -103,12 +104,15 @@ export const ResultStep = ({ global, user, cards, onRestart }: StepProps): React
   const share = async () => {
     setBusy('share');
     setNotice(null);
+    const trackShare = (result: 'shared' | 'copied' | 'copy_failed' | 'aborted' | 'error') =>
+      track(ANALYTICS_EVENT.RECAP_SHARE_CLICKED, { ...toCardProperties(card, cards.length), result });
     const text = buildShareText(card);
     const url = new URL(`${APP_PATH.RECAP_2026}${SHARE_QUERY}`, window.location.origin).href;
     try {
       if (typeof navigator.share !== 'function') {
         // Web Share API 미지원 환경: 문구와 링크를 복사한다.
         const ok = await copyToClipboard(`${text}\n${url}`);
+        trackShare(ok ? 'copied' : 'copy_failed');
         setNotice({
           kind: ok ? 'ok' : 'error',
           text: ok
@@ -118,8 +122,11 @@ export const ResultStep = ({ global, user, cards, onRestart }: StepProps): React
         return;
       }
       await navigator.share({ title: '2026 GrP Recap', text, url });
+      trackShare('shared');
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+      const aborted = error instanceof DOMException && error.name === 'AbortError';
+      trackShare(aborted ? 'aborted' : 'error');
+      if (!aborted) {
         setNotice({ kind: 'error', text: '공유하지 못했어요. 이미지를 저장한 뒤 직접 공유해 주세요.' });
       }
     } finally {
@@ -179,7 +186,13 @@ export const ResultStep = ({ global, user, cards, onRestart }: StepProps): React
               {busy === 'save' ? '만드는 중...' : '이미지 저장하기'}
             </Chip>
             {!participant && global.hasRecruitingEvent && (
-              <Chip onClick={() => navigate(APP_PATH.EVENTS)} type="button">
+              <Chip
+                onClick={() => {
+                  track(ANALYTICS_EVENT.RECAP_CTA_CLICKED, { cta: 'next_event', step_id: 'result' });
+                  navigate(APP_PATH.EVENTS);
+                }}
+                type="button"
+              >
                 다음 모임 보기
               </Chip>
             )}
@@ -201,7 +214,13 @@ export const ResultStep = ({ global, user, cards, onRestart }: StepProps): React
       </StepContent>
       <StepFooter>
         <Row>
-          <SecondaryButton onClick={onRestart} type="button">
+          <SecondaryButton
+            onClick={() => {
+              track(ANALYTICS_EVENT.RECAP_CTA_CLICKED, { cta: 'restart', step_id: 'result' });
+              onRestart();
+            }}
+            type="button"
+          >
             처음으로 돌아가기
           </SecondaryButton>
           <PrimaryButton disabled={busy !== null} onClick={share} type="button">
