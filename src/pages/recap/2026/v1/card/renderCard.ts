@@ -1,6 +1,6 @@
 import type { RunnerCard } from '../types';
 import { CARD_STYLES } from './cardColors';
-import { ICON_SIZE, drawTypeIcon } from './typeIcons';
+import { ICON_SIZE, drawTypeIcon } from '../../typeIcons';
 
 /** 저장 이미지는 배경 없이 카드만 담는다. 둥근 모서리 바깥은 투명하다. */
 export const CARD_WIDTH = 1080;
