@@ -6,10 +6,10 @@ import type { CardId, CardStat, RecapGlobalStats, RunnerCard, Season } from '../
 export const ROLE_LABEL = { vi: '시각장애 러너', guide: '가이드 러너' } as const;
 
 const SEASON_TITLE: Record<Season, string> = {
-  spring: '봄맞이\n러너',
-  summer: '한여름\n러너',
-  autumn: '단풍\n러너',
-  winter: '한겨울\n러너',
+  spring: '봄바람\n메이커',
+  summer: '한여름의\n열정',
+  autumn: '가을 타는\n러너',
+  winter: '한파\n브레이커',
 };
 
 const num = (value: number) => value.toLocaleString('ko-KR');
@@ -36,38 +36,38 @@ const topSeason = (s: Stats): Season => s.topSeasons[0] ?? 'spring';
 export const CARD_SPECS: Record<CardId, Spec> = {
   A00: { title: '올해의\n러너', reason: (s) => `${ROLE_LABEL[s.member.role]} 기준 참여 1위예요.`, main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: () => stat('참여 순위', '1위') },
   A01: { title: 'GrP\n올스타', reason: (s) => `${ROLE_LABEL[s.member.role]} 기준 참여 상위 10%예요.`, main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: () => stat('참여 횟수', '상위 10%') },
-  A02: { title: '출발선\n탐험가', reason: '올해 여러 번 대회 출발선에 섰어요.', main: (s) => stat('올해 대회 참여', `${s.r}회`), sub: (s) => totalUnless(s, s.r) },
+  A02: { title: '레이스\n컬렉터', reason: '올해 여러 번 대회 출발선에 섰어요.', main: (s) => stat('올해 대회 참여', `${s.r}회`), sub: (s) => totalUnless(s, s.r) },
   A03: { title: '연습\n벌레', reason: '출발선 뒤에는 수많은 연습이 있었어요.', main: (s) => stat('올해 훈련 참여', `${s.t}회`), sub: (s) => totalUnless(s, s.t) },
-  A04: { title: '첫 대회\n러너', reason: '올해 GrP에서 처음 대회에 나갔어요.', main: (s) => stat('올해 대회 참여', `${s.r}회`), sub: (s) => totalUnless(s, s.r) },
-  A05: { title: '달리기\n크루원', reason: '올해 GrP와 함께 달렸어요.', main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: monthsStat },
-  A06: { title: '원데이\n러너', reason: '올해 GrP 달리기 기록을 남겼어요.', main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: monthsStat },
-  A07: { title: '첫 시즌\n러너', reason: '올해 GrP에서 첫 달리기를 했어요.', main: (s) => stat('첫 모임', `${getMonth(s.member.firstDate ?? '2026-01-01')}월`), sub: total },
-  A08: { title: '달빛\n러너', reason: '올해 저녁 모임에서 함께 달렸어요.', main: (s) => stat('저녁 모임 참여', `${s.a}회`), sub: monthsStat },
-  A09: { title: '또 만난\n러너', reason: '첫 모임 후 곧 다시 함께 달렸어요.', main: (s) => stat('두 번째 모임까지', `${s.secondGap ?? 1}일`), sub: total },
-  A10: { title: '이어 달린\n러너', reason: '지난해에 이어 올해도 함께 달렸어요.', main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: (s) => stat('지난해 모임 참여', `${s.member.lastYearCount}회`) },
-  B01: { title: '달리기\n루틴러', reason: '한동안 매주 함께 달렸어요.', main: (s) => stat('가장 길게 이어진 참여', `${s.w}주`), sub: total },
-  B02: { title: (s) => `${s.weekday.label}의\n러너`, reason: (s) => `올해 ${s.weekday.label}에 가장 자주 달렸어요.`, main: (s) => stat(`${s.weekday.label} 참여`, `${s.weekday.count}회`), sub: (s) => totalUnless(s, s.weekday.count) },
-  B03: { title: '사계절\n러너', reason: '봄부터 겨울까지 함께 달렸어요.', main: () => stat('함께 달린 계절', '4계절'), sub: total },
+  A04: { title: '데뷔전\n러너', reason: '올해 GrP에서 처음 대회에 나갔어요.', main: (s) => stat('올해 대회 참여', `${s.r}회`), sub: (s) => totalUnless(s, s.r) },
+  A05: { title: 'GrP의\n비타민', reason: '올해 GrP와 함께 달렸어요.', main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: monthsStat },
+  A06: { title: '특별\n게스트', reason: '올해 GrP 달리기 기록을 남겼어요.', main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: monthsStat },
+  A07: { title: '루키의\n등장', reason: '올해 GrP에서 첫 달리기를 했어요.', main: (s) => stat('첫 모임', `${getMonth(s.member.firstDate ?? '2026-01-01')}월`), sub: total },
+  A08: { title: '올빼미\n러너', reason: '올해 저녁 모임에서 함께 달렸어요.', main: (s) => stat('저녁 모임 참여', `${s.a}회`), sub: monthsStat },
+  A09: { title: '운명의\n재회', reason: '첫 모임 후 곧 다시 함께 달렸어요.', main: (s) => stat('두 번째 모임까지', `${s.secondGap ?? 1}일`), sub: total },
+  A10: { title: '의리의\n아이콘', reason: '지난해에 이어 올해도 함께 달렸어요.', main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: (s) => stat('지난해 모임 참여', `${s.member.lastYearCount}회`) },
+  B01: { title: '루틴의\n정석', reason: '한동안 매주 함께 달렸어요.', main: (s) => stat('가장 길게 이어진 참여', `${s.w}주`), sub: total },
+  B02: { title: (s) => `${s.weekday.label}의\n단골손님`, reason: (s) => `올해 ${s.weekday.label}에 가장 자주 달렸어요.`, main: (s) => stat(`${s.weekday.label} 참여`, `${s.weekday.count}회`), sub: (s) => totalUnless(s, s.weekday.count) },
+  B03: { title: '사계절\n풀코스', reason: '봄부터 겨울까지 함께 달렸어요.', main: () => stat('함께 달린 계절', '4계절'), sub: total },
   B04: {
     title: (s) => SEASON_TITLE[topSeason(s)],
     reason: (s) => `올해 ${SEASON_LABEL[topSeason(s)]}에 가장 많이 달렸어요.`,
     main: (s) => stat(`${SEASON_LABEL[topSeason(s)]} 참여`, `${s.seasons[topSeason(s)]}회`),
     sub: (s) => stat('올해 참여 중', `${Math.round((s.seasons[topSeason(s)] / Math.max(1, s.a)) * 100)}%`),
   },
-  B05: { title: '달리기\n기록가', reason: '여러 달에 걸쳐 함께 달렸어요.', main: (s) => stat('함께 달린 달', `${s.h}개월`), sub: total },
+  B05: { title: '롱런의\n주인공', reason: '여러 달에 걸쳐 함께 달렸어요.', main: (s) => stat('함께 달린 달', `${s.h}개월`), sub: total },
   B06: { title: (s) => `${s.peakMonths[0] ?? 1}월의\n러너`, reason: '이 달에 GrP와 함께 달렸어요.', main: (s) => stat('함께 달린 달', `${s.peakMonths[0] ?? 1}월`), sub: total },
-  C01: { title: '첫걸음\n메이트', reason: '누군가의 첫 달리기를 함께했어요.', main: (s) => stat('첫 달리기를 함께한 러너', `${s.f}명`), sub: (s) => stat('올해 파트너', `${s.p}명`) },
+  C01: { title: '온보딩\n메이트', reason: '누군가의 첫 달리기를 함께했어요.', main: (s) => stat('첫 달리기를 함께한 러너', `${s.f}명`), sub: (s) => stat('올해 파트너', `${s.p}명`) },
   C02: {
-    title: '환상의\n듀오',
+    title: '환상의\n호흡',
     reason: '한 파트너와 훈련·대회를 함께했어요.',
     main: (s) => stat('같은 파트너와', `${(s.duo?.training ?? 0) + (s.duo?.race ?? 0)}회`),
     sub: (s) => stat('그중 대회', `${s.duo?.race ?? 0}회`),
   },
   C03: { title: '인연\n수집가', reason: '올해 새 파트너를 많이 만났어요.', main: (s) => stat('올해 처음 만난 파트너', `${s.n}명`), sub: (s) => stat('올해 파트너', `${s.p}명`) },
   C04: { title: 'GrP\n마당발', reason: '올해 여러 러너와 발을 맞췄어요.', main: (s) => stat('올해 파트너', `${s.p}명`), sub: (s) => (s.n > 0 ? stat('처음 만난 파트너', `${s.n}명`) : total(s)) },
-  C05: { title: '달리기\n짝꿍', reason: '한 파트너와 여러 번 발을 맞췄어요.', main: (s) => stat('한 파트너와', `${s.c}회`), sub: (s) => stat('두 번 이상 함께한', `${s.q}명`) },
+  C05: { title: '영혼의\n단짝', reason: '한 파트너와 여러 번 발을 맞췄어요.', main: (s) => stat('한 파트너와', `${s.c}회`), sub: (s) => stat('두 번 이상 함께한', `${s.q}명`) },
   C06: {
-    title: '달리기\n동료',
+    title: '모두의\n파트너',
     reason: '파트너들과 발을 맞췄어요.',
     main: (s) => stat('올해 파트너', `${s.p}명`),
     sub: (s) => (s.q > 0 ? stat('두 번 이상 함께한', `${s.q}명`) : s.n > 0 ? stat('처음 만난 파트너', `${s.n}명`) : total(s)),
@@ -107,7 +107,7 @@ export const ALL_CARD_IDS = Object.keys(CARD_SPECS).sort() as CardId[];
 
 export const getCardName = (id: CardId): string => {
   const { title } = CARD_SPECS[id];
-  const name = typeof title === 'string' ? title : { B02: 'N요일의 러너', B04: '계절 러너', B06: 'N월의 러너' }[id as 'B02'];
+  const name = typeof title === 'string' ? title : { B02: 'N요일의 단골손님', B04: '계절 카드', B06: 'N월의 러너' }[id as 'B02'];
   return `${id} ${name.replace('\n', ' ')}`;
 };
 

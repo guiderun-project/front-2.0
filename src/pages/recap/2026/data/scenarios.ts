@@ -40,7 +40,7 @@ export const SCENARIOS: readonly Scenario[] = [
     lifetimeCount: 342,
     lifetimePartners: 88,
   })),
-  member('duo', '환상의 듀오', 'D04 관계 장표 C02 · 4장', () => ({
+  member('duo', '환상의 호흡', 'D04 관계 장표 C02 · 4장', () => ({
     name: '소민',
     seed: 11,
     dates: { seed: 11, target: 18, allow: (d) => getDayOfWeek(d) === SAT, include: RACE_DATES.slice(4, 6) },
@@ -72,7 +72,7 @@ export const SCENARIOS: readonly Scenario[] = [
     firstRaceDate: RACE_DATES[9],
     activeYears: [2025, 2026],
   })),
-  member('evening', '저녁 모임', 'A08 · 달빛 러너', () => ({
+  member('evening', '저녁 모임', 'A08 · 올빼미 러너', () => ({
     name: '도윤',
     seed: 5,
     dates: [on(4, WED, 0), on(4, THU, 2), on(5, WED, 3), on(9, THU, 1), on(10, WED, 0)],
@@ -108,7 +108,7 @@ export const SCENARIOS: readonly Scenario[] = [
     firstDate: '2022-03-12',
     lastYearCount: 101,
   })),
-  member('crew', '달리기 크루원', 'A05 B04 C04 C01 · 4장', () => ({
+  member('crew', 'GrP의 비타민', 'A05 B04 C04 C01 · 4장', () => ({
     name: '채원',
     seed: 19,
     dates: [on(5, SAT, 0), on(5, SAT, 1), on(5, THU, 1), on(5, SAT, 3), RACE_DATES[5], RACE_DATES[6]],
@@ -117,7 +117,7 @@ export const SCENARIOS: readonly Scenario[] = [
     activeYears: [2024, 2026],
     firstRaceDate: '2024-10-20',
   })),
-  member('once', '원데이', 'A06 B06 C08 · 3장', () => ({
+  member('once', '특별 게스트', 'A06 B06 C08 · 3장', () => ({
     name: '민재',
     seed: 1,
     dates: [on(8, SAT, 1)],
