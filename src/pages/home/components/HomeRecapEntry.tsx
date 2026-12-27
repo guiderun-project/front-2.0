@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { ANALYTICS_EVENT, isPostHogEnabled, trackEvent } from '@/api/core';
 import { APP_PATH } from '@/router/path';
 
-import recapBannerImage from '@/pages/home/assets/recap-2026-banner.png';
+import recapBannerImage from '@/pages/home/assets/recap-2026-banner.webp';
 
 const RECAP_ENTRY_FEATURE_FLAG = 'recap-2026-entry';
 const RECAP_ENTRY_ALT =
