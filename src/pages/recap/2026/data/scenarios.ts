@@ -5,7 +5,7 @@ import { MOCK_GLOBAL_STATS, RACE_DATES, buildMember, on, type MemberSpec } from 
 export type ScenarioId =
   | 'veteran' | 'duo' | 'newcomer' | 'race' | 'first-race' | 'evening' | 'again' | 'first-season'
   | 'continuing' | 'top' | 'crew' | 'once' | 'unknown' | 'summer' | 'all-season' | 'long-name'
-  | 'np-past' | 'np-new' | 'np-old' | 'np-unknown' | 'guest';
+  | 'np-past' | 'np-new' | 'np-old' | 'np-unknown' | 'guest' | 'restricted';
 
 export type Scenario = {
   id: ScenarioId;
@@ -21,11 +21,11 @@ const SAT = 6;
 const WED = 3;
 const THU = 4;
 
-const member = (id: ScenarioId, label: string, description: string, spec: () => Omit<MemberSpec, 'id'>): Scenario => ({
+const member = (id: ScenarioId, label: string, description: string, spec: () => MemberSpec): Scenario => ({
   id,
   label,
   description,
-  build: () => ({ global: MOCK_GLOBAL_STATS, session: { kind: 'member', user: buildMember({ id, ...spec() }) } }),
+  build: () => ({ global: MOCK_GLOBAL_STATS, session: { kind: 'member', user: buildMember(spec()) } }),
 });
 
 export const SCENARIOS: readonly Scenario[] = [
@@ -39,6 +39,7 @@ export const SCENARIOS: readonly Scenario[] = [
     firstRaceDate: '2023-10-15',
     lifetimeCount: 342,
     lifetimePartners: 88,
+    attendanceRank: 3,
   })),
   member('duo', '환상의 호흡', 'D04 관계 장표 C02 · 4장', () => ({
     name: '소민',
@@ -107,6 +108,7 @@ export const SCENARIOS: readonly Scenario[] = [
     partners: { count: 25, newThisYear: 8, firstRun: 2, top: 9, repeat: 12 },
     firstDate: '2022-03-12',
     lastYearCount: 101,
+    attendanceRank: 1,
   })),
   member('crew', 'GrP의 비타민', 'A05 B04 C04 C01 · 4장', () => ({
     name: '채원',
@@ -155,6 +157,7 @@ export const SCENARIOS: readonly Scenario[] = [
     partners: { count: 60, newThisYear: 40, firstRun: 10, top: 14, repeat: 20, topRace: 4 },
     firstDate: '2023-05-13',
     lastYearCount: 120,
+    attendanceRank: 2,
   })),
   member('np-past', '미참여 · 과거 참여', 'F04', () => ({
     name: '현우',
@@ -180,9 +183,13 @@ export const SCENARIOS: readonly Scenario[] = [
     description: '전체 기록과 로그인 안내',
     build: () => ({ global: MOCK_GLOBAL_STATS, session: { kind: 'guest' } }),
   },
+  {
+    id: 'restricted',
+    label: '승인 대기·거절',
+    description: '전체 기록과 가입 승인 안내',
+    build: () => ({ global: MOCK_GLOBAL_STATS, session: { kind: 'restricted' } }),
+  },
 ];
-
-export const DEFAULT_SCENARIO_ID: ScenarioId = 'veteran';
 
 export const getScenario = (id: ScenarioId): Scenario =>
   SCENARIOS.find((scenario) => scenario.id === id) ?? SCENARIOS[0];

@@ -48,13 +48,6 @@ export const EVENT_DATES: readonly string[] = allDaysOf2026().filter(
 
 const monthlyMeetings = Array.from({ length: 12 }, (_, i) => EVENT_DATES.filter((date) => getMonth(date) === i + 1).length);
 
-const MOCK_CARD_RATES = Object.fromEntries(
-  Object.entries({
-    A00: 1, A01: 28, A02: 24, A03: 25, A04: 36, A07: 41, A08: 39, A09: 34, A10: 42,
-    B01: 56, B02: 21, B03: 8, B04: 37, C01: 19, C02: 76, C03: 31, C04: 26, C05: 19, E01: 29, E02: 11,
-  }).map(([id, count]) => [id, count / 274]),
-);
-
 /** 화면 확인용 가짜 전체 기록. */
 export const MOCK_GLOBAL_STATS: RecapGlobalStats = {
   eventCount: EVENT_DATES.length,
@@ -62,14 +55,13 @@ export const MOCK_GLOBAL_STATS: RecapGlobalStats = {
   matchedRunnerCount: 262,
   matchingCount: 1365,
   participantCount: 274,
-  maxAttendance: { vi: 142, guide: 150 },
-  topTenMin: { vi: 49, guide: 20 },
   joinedThisYearCount: 298,
   memberCount: 810,
   hasRecruitingEvent: true,
-  // 가짜 값이라 두 집단에 같은 비율을 쓴다.
-  cardRates: { guide: MOCK_CARD_RATES, vi: MOCK_CARD_RATES },
+  cardRates: { guide: {}, vi: {} },
 };
+
+const MOCK_TYPE_PARTICIPANT_COUNT: Record<Role, number> = { vi: 73, guide: 201 };
 
 /** month 월의 weekday(0=일) 모임 중 nth 번째(0부터) 날짜 */
 export const on = (month: number, weekday: number, nth: number): string =>
@@ -176,7 +168,6 @@ export const toAttendance = (dates: readonly string[]): Attendance[] =>
   }));
 
 export type MemberSpec = {
-  id: string;
   name: string;
   role?: Role;
   dates: DateSpec | readonly string[];
@@ -190,6 +181,7 @@ export type MemberSpec = {
   firstRaceDate?: string;
   lifetimeCount?: number | null;
   lifetimePartners?: number;
+  attendanceRank?: number;
 };
 
 export const buildMember = (spec: MemberSpec): Member => {
@@ -199,11 +191,12 @@ export const buildMember = (spec: MemberSpec): Member => {
   const firstDate = spec.firstDate ?? dates[0] ?? null;
   const partners = spec.partners === null ? null : buildPartners(spec.partners ?? { count: 0 }, spec.seed);
   const firstYear = firstDate ? Number(firstDate.slice(0, 4)) : RECAP_YEAR;
+  const role = spec.role ?? 'guide';
+  const typeParticipantCount = MOCK_TYPE_PARTICIPANT_COUNT[role];
 
   return {
-    id: spec.id,
     name: spec.name,
-    role: spec.role ?? 'guide',
+    role,
     joinedAt: spec.joinedAt ?? firstDate ?? toDateString(RECAP_YEAR, 1, 15),
     firstDate,
     firstRaceDate: spec.firstRaceDate ?? dates.find((date) => RACE_DATE_SET.has(date)) ?? null,
@@ -217,5 +210,7 @@ export const buildMember = (spec: MemberSpec): Member => {
     lifetimePartners: spec.lifetimePartners ?? partners?.length ?? 0,
     attendance: toAttendance(dates),
     partners,
+    attendanceRank: dates.length > 0 ? (spec.attendanceRank ?? Math.ceil(typeParticipantCount / 2)) : null,
+    typeParticipantCount,
   };
 };

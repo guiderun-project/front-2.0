@@ -1,25 +1,59 @@
-import type { RecapData } from '../types';
-import { getScenario, type ScenarioId } from './scenarios';
+import { EVENT_LIST_TABS, EVENT_LIST_TYPE_FILTERS, RECRUIT_STATUS_FILTERS } from '@/api/constants';
+import { isApiError } from '@/api/core/apiError';
+import { api } from '@/api/services';
 
-type FetchOptions = {
-  /** 프로토타입에서 로딩 상태를 확인하기 위한 지연 (ms) */
-  delayMs?: number;
-  /** 프로토타입에서 오류 상태를 확인하기 위한 강제 실패 */
-  forceError?: boolean;
+import { RECAP_YEAR } from '../logic/stats';
+import type { Member, RecapData } from '../types';
+import { toGlobalStats, toMember } from './recapMapper';
+import type { ScenarioId } from './scenarios';
+
+export type RecapViewer = 'guest' | 'restricted' | 'member';
+
+const RECAP_PATH = { year: RECAP_YEAR };
+const SCENARIO_DELAY_MS = 500;
+
+const fetchMember = async (): Promise<Member | null> => {
+  try {
+    return toMember(await api.recap.myRecordGet(RECAP_PATH));
+  } catch (error) {
+    if (isApiError(error) && error.status === 403) return null;
+    throw error;
+  }
 };
 
-/**
- * 실제 API 연동 시 이 함수만 교체한다. 화면과 유형 판정은 RecapData 만 바라본다.
- */
-export const fetchRecapData = async (
-  scenarioId: ScenarioId,
-  { delayMs = 500, forceError = false }: FetchOptions = {},
-): Promise<RecapData> => {
-  await new Promise((resolve) => setTimeout(resolve, delayMs));
+const fetchHasRecruitingEvent = async (): Promise<boolean> => {
+  try {
+    const { pagination } = await api.event.allGet({
+      tab: EVENT_LIST_TABS.UPCOMING,
+      type: EVENT_LIST_TYPE_FILTERS.TOTAL,
+      recruitStatus: RECRUIT_STATUS_FILTERS.OPEN,
+      page: 1,
+    });
+    return pagination.totalCount >= 1;
+  } catch {
+    return false;
+  }
+};
 
-  if (forceError) {
-    throw new Error('RECAP_AGGREGATION_FAILED');
+export const fetchRecapData = async (viewer: RecapViewer): Promise<RecapData> => {
+  const [summary, user] = await Promise.all([
+    api.recap.summaryGet(RECAP_PATH),
+    viewer === 'member' ? fetchMember() : null,
+  ]);
+
+  if (!user) {
+    return {
+      global: toGlobalStats(summary, false),
+      session: { kind: viewer === 'guest' ? 'guest' : 'restricted' },
+    };
   }
 
+  const hasRecruitingEvent = user.attendance.length === 0 && (await fetchHasRecruitingEvent());
+  return { global: toGlobalStats(summary, hasRecruitingEvent), session: { kind: 'member', user } };
+};
+
+export const fetchScenarioData = async (scenarioId: ScenarioId): Promise<RecapData> => {
+  const { getScenario } = await import('./scenarios');
+  await new Promise((resolve) => setTimeout(resolve, SCENARIO_DELAY_MS));
   return getScenario(scenarioId).build();
 };

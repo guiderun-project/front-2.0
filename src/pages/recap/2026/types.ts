@@ -22,7 +22,6 @@ export type Partner = {
 };
 
 export type Member = {
-  id: string;
   name: string;
   role: Role;
   joinedAt: string;
@@ -41,6 +40,8 @@ export type Member = {
   attendance: Attendance[];
   /** 2026년 동반 파트너. 집계를 확인할 수 없으면 null */
   partners: Partner[] | null;
+  attendanceRank: number | null;
+  typeParticipantCount: number;
 };
 
 export type CardId =
@@ -58,10 +59,6 @@ export type RecapGlobalStats = {
   matchedRunnerCount: number;
   matchingCount: number;
   participantCount: number;
-  /** 참여 횟수 공동 1위의 횟수 */
-  maxAttendance: Record<Role, number>;
-  /** 역할별 상위 10%에 드는 최저 참여 횟수 */
-  topTenMin: Record<Role, number>;
   /** JN, MN */
   joinedThisYearCount: number;
   memberCount: number;
@@ -70,7 +67,7 @@ export type RecapGlobalStats = {
   cardRates: Record<Role, Partial<Record<CardId, number>>>;
 };
 
-export type RecapSession = { kind: 'guest' } | { kind: 'member'; user: Member };
+export type RecapSession = { kind: 'guest' } | { kind: 'restricted' } | { kind: 'member'; user: Member };
 
 export type RecapData = {
   global: RecapGlobalStats;

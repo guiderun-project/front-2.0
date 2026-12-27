@@ -25,8 +25,8 @@ const NUMERIC_FIELDS: { key: NumericKey; label: string }[] = [
 type DevPanelProps = {
   open: boolean;
   onClose: () => void;
-  scenarioId: ScenarioId;
-  onScenario: (id: ScenarioId) => void;
+  scenarioId: ScenarioId | null;
+  onScenario: (id: ScenarioId | null) => void;
   /** 개별 수치 변경이 반영된 집계 (비로그인이면 null) */
   stats: Stats | null;
   global: RecapGlobalStats | null;
@@ -59,19 +59,24 @@ export const DevPanel = (props: DevPanelProps): ReactElement | null => {
         <Hint>검토용 패널이에요. 공유 이미지에는 포함되지 않아요.</Hint>
 
         <Field>
-          <label htmlFor="recap-dev-scenario">Mock 사용자</label>
+          <label htmlFor="recap-dev-scenario">데이터</label>
           <select
             id="recap-dev-scenario"
-            onChange={(event) => props.onScenario(event.target.value as ScenarioId)}
-            value={props.scenarioId}
+            onChange={(event) => props.onScenario(event.target.value ? (event.target.value as ScenarioId) : null)}
+            value={props.scenarioId ?? ''}
           >
+            <option value="">실제 API 응답</option>
             {SCENARIOS.map((scenario) => (
               <option key={scenario.id} value={scenario.id}>
                 {scenario.label}
               </option>
             ))}
           </select>
-          <small>{SCENARIOS.find((s) => s.id === props.scenarioId)?.description}</small>
+          <small>
+            {props.scenarioId
+              ? SCENARIOS.find((s) => s.id === props.scenarioId)?.description
+              : '로그인한 계정의 기록을 API 에서 받아요.'}
+          </small>
         </Field>
 
         <Field>

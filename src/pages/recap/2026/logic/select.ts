@@ -10,10 +10,13 @@ const limit = (s: Stats) => THRESHOLDS[s.member.role];
 const first = (rules: Rule[], s: Stats, g: RecapGlobalStats, excluded?: CardId | null): CardId | null =>
   rules.find(([id, test]) => id !== excluded && test(s, g))?.[0] ?? null;
 
+const isTopTenPercent = ({ member }: Stats) =>
+  member.attendanceRank !== null && member.attendanceRank <= Math.ceil(member.typeParticipantCount * 0.1);
+
 /** D01. 위에서 처음 충족하는 후보를 발급한다. */
 const PARTICIPATION: Rule[] = [
-  ['A00', (s, g) => g.participantCount >= 2 && s.a >= g.maxAttendance[s.member.role]],
-  ['A01', (s, g) => s.a >= 10 && s.a >= g.topTenMin[s.member.role]],
+  ['A00', (s) => s.member.typeParticipantCount >= 2 && s.member.attendanceRank === 1],
+  ['A01', (s) => s.a >= 10 && isTopTenPercent(s)],
   ['A02', (s) => s.r >= limit(s).race],
   ['A03', (s) => s.t >= limit(s).training],
   ['A04', (s) => s.firstRaceThisYear],

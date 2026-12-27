@@ -1,21 +1,23 @@
 import { Global, css } from '@emotion/react';
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Suspense, lazy, useCallback, useMemo, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { PageLayout } from '@/components';
+import { APPROVED_ROLES } from '@/constants';
+import { useAuth } from '@/contexts';
 import { APP_PATH } from '@/router/path';
 import { colorModeCssVariables, gradientModeCssVariables } from '@/styles/tokens';
 import { getTodayISODate } from '@/utils/date';
 
-import { DevPanel } from './components/DevPanel';
 import { IconButton, StoryFrame } from './components/StoryFrame';
-import { fetchRecapData } from './data/recapApi';
-import { DEFAULT_SCENARIO_ID, type ScenarioId } from './data/scenarios';
+import { fetchRecapData, fetchScenarioData, type RecapViewer } from './data/recapApi';
+import type { ScenarioId } from './data/scenarios';
 import { recapFontFaces } from './fonts';
 import { buildCard } from './config/cards';
 import { issueCards, pickParticipant } from './logic/select';
 import { communitySlide, mineSlide, participantSlides } from './logic/slides';
-import { deriveStats, type Stats } from './logic/stats';
+import { RECAP_YEAR, deriveStats, type Stats } from './logic/stats';
 import { STEP_LABEL, buildStepIds, isWaitStep, progressSteps } from './logic/steps';
 import { ClosingStep } from './steps/ClosingStep';
 import { IntroStep } from './steps/IntroStep';
@@ -40,7 +42,9 @@ const STEP_COMPONENTS: Record<Exclude<StepId, 'analyzing' | 'selecting'>, (props
   closing: ClosingStep,
 };
 
-type FetchResult = { key: string; data: RecapData | null };
+const DevPanel = import.meta.env.DEV
+  ? lazy(() => import('./components/DevPanel').then((module) => ({ default: module.DevPanel })))
+  : null;
 
 /** 2026 GrP Recap. 데이터 집계 → 유형 판정 → 화면 렌더링 → 이미지 저장을 각각 분리해 연결한다. */
 /**
@@ -57,10 +61,10 @@ const recapDarkScope = css`
 
 export const RecapPage = (): ReactElement => {
   const navigate = useNavigate();
-  const [scenarioId, setScenarioId] = useState<ScenarioId>(DEFAULT_SCENARIO_ID);
+  const { user: authUser, isAuthReady } = useAuth();
+  const [scenarioId, setScenarioId] = useState<ScenarioId | null>(null);
   const [forceError, setForceError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [result, setResult] = useState<FetchResult | null>(null);
   const [overrides, setOverrides] = useState<Partial<Stats>>({});
   const [previewTypeId, setPreviewTypeId] = useState<CardId | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -68,22 +72,18 @@ export const RecapPage = (): ReactElement => {
   const [devOpen, setDevOpen] = useState(false);
   const [today] = useState(getTodayISODate);
 
-  const requestKey = `${scenarioId}:${forceError}:${reloadKey}`;
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchRecapData(scenarioId, { forceError }).then(
-      (data) => !cancelled && setResult({ key: requestKey, data }),
-      () => !cancelled && setResult({ key: requestKey, data: null }),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [scenarioId, forceError, requestKey]);
+  const viewer: RecapViewer = !authUser ? 'guest' : APPROVED_ROLES.has(authUser.role) ? 'member' : 'restricted';
+  const recapQuery = useQuery({
+    queryKey: ['recap', RECAP_YEAR, viewer, authUser?.userId ?? null, scenarioId, reloadKey],
+    queryFn: () => (import.meta.env.DEV && scenarioId ? fetchScenarioData(scenarioId) : fetchRecapData(viewer)),
+    enabled: isAuthReady,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
 
   const status: 'loading' | 'error' | 'ready' =
-    result?.key !== requestKey ? 'loading' : result.data ? 'ready' : 'error';
-  const data = status === 'ready' ? result?.data ?? null : null;
+    forceError || recapQuery.isError ? 'error' : recapQuery.isPending ? 'loading' : 'ready';
+  const data: RecapData | null = status === 'ready' ? recapQuery.data ?? null : null;
 
   const session = data?.session ?? null;
   const user = session?.kind === 'member' ? session.user : null;
@@ -99,7 +99,7 @@ export const RecapPage = (): ReactElement => {
       ? participantSlides(stats, global, pickParticipant(stats, global))
       : [communitySlide(global), mineSlide(stats, global)];
   }, [data, stats]);
-  const stepIds = useMemo(() => (session ? buildStepIds(session.kind === 'guest', slides) : []), [session, slides]);
+  const stepIds = useMemo(() => (session ? buildStepIds(session.kind !== 'member', slides) : []), [session, slides]);
   const cards = useMemo(() => {
     if (!data || !stats) return [];
     if (previewTypeId) return [buildCard(previewTypeId, stats, data.global, true)];
@@ -126,7 +126,7 @@ export const RecapPage = (): ReactElement => {
     setRevealed(false);
     setReloadKey((value) => value + 1);
   };
-  const changeScenario = (id: ScenarioId) => {
+  const changeScenario = (id: ScenarioId | null) => {
     setScenarioId(id);
     setRevealed(false);
     setOverrides({});
@@ -143,7 +143,7 @@ export const RecapPage = (): ReactElement => {
   const canGoPrev = status === 'ready' && !waiting && prevIndex >= 0;
 
   const body = (() => {
-    if (status !== 'ready' || !data || stepId === null) {
+    if (status !== 'ready' || !data || !session || stepId === null) {
       return (
         <LoadingStep
           onRetry={() => setReloadKey((value) => value + 1)}
@@ -167,6 +167,7 @@ export const RecapPage = (): ReactElement => {
         onRestart={restart}
         onReveal={() => setRevealed(true)}
         revealed={revealed}
+        sessionKind={session.kind}
         slide={slides.find((slide) => slide.id === stepId) ?? null}
         user={user}
       />
@@ -185,37 +186,44 @@ export const RecapPage = (): ReactElement => {
         stepLabel={stepId ? STEP_LABEL[stepId] : '로딩'}
         stepNumber={stepNumber}
         overlay={
-        <DevPanel
-          forceError={forceError}
-          onClose={() => setDevOpen(false)}
-          onForceError={(value) => {
-            setForceError(value);
-            setStepIndex(0);
-          }}
-          onJump={goTo}
-          onOverride={(patch) => setOverrides((current) => ({ ...current, ...patch }))}
-          onPreviewType={previewType}
-          onReload={() => {
-            setStepIndex(0);
-            setReloadKey((value) => value + 1);
-            setDevOpen(false);
-          }}
-          onResetOverrides={() => setOverrides({})}
-          onRestart={restart}
-          onScenario={changeScenario}
-          open={devOpen}
-          previewTypeId={previewTypeId}
-          scenarioId={scenarioId}
-          stepIds={stepIds}
-          stepIndex={safeIndex}
-          stats={stats}
-          global={data?.global ?? null}
-        />
+          DevPanel &&
+          devOpen && (
+            <Suspense fallback={null}>
+              <DevPanel
+                forceError={forceError}
+                onClose={() => setDevOpen(false)}
+                onForceError={(value) => {
+                  setForceError(value);
+                  setStepIndex(0);
+                }}
+                onJump={goTo}
+                onOverride={(patch) => setOverrides((current) => ({ ...current, ...patch }))}
+                onPreviewType={previewType}
+                onReload={() => {
+                  setStepIndex(0);
+                  setReloadKey((value) => value + 1);
+                  setDevOpen(false);
+                }}
+                onResetOverrides={() => setOverrides({})}
+                onRestart={restart}
+                onScenario={changeScenario}
+                open={devOpen}
+                previewTypeId={previewTypeId}
+                scenarioId={scenarioId}
+                stepIds={stepIds}
+                stepIndex={safeIndex}
+                stats={stats}
+                global={data?.global ?? null}
+              />
+            </Suspense>
+          )
         }
         tools={
-          <IconButton aria-label="프로토타입 설정 패널 열기" onClick={() => setDevOpen(true)} type="button">
-            DEV
-          </IconButton>
+          DevPanel && (
+            <IconButton aria-label="프로토타입 설정 패널 열기" onClick={() => setDevOpen(true)} type="button">
+              DEV
+            </IconButton>
+          )
         }
       >
         {body}

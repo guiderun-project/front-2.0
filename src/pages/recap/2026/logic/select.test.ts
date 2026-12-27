@@ -39,11 +39,24 @@ describe('카드 발급', () => {
     expect(pickParticipant(asVi, global)).toMatchObject({ d03: 'C06', d04: null });
   });
 
-  it('순위 카드는 같은 집단의 최다 참여와 비교한다', () => {
+  it.each([
+    [1, 73, 'A00'],
+    [2, 73, 'A01'],
+    [8, 73, 'A01'],
+    [9, 73, 'A02'],
+    [null, 73, 'A02'],
+    [1, 1, 'A01'],
+  ])('순위 카드: 같은 유형 %s위, 참여자 %s명이면 %s', (attendanceRank, typeParticipantCount, card) => {
     const { stats, global } = run('top');
-    const asGuide = { ...stats, member: { ...stats.member, role: 'guide' as const } };
-    expect(pickParticipant(stats, global).d01).toBe('A00');
-    expect(pickParticipant(asGuide, global).d01).toBe('A01');
+    const ranked = { ...stats, member: { ...stats.member, attendanceRank, typeParticipantCount } };
+    expect(pickParticipant(ranked, global).d01).toBe(card);
+  });
+
+  it('상위 10%여도 10회 미만이면 올스타를 주지 않는다', () => {
+    const { stats, global } = run('crew');
+    const ranked = { ...stats, member: { ...stats.member, attendanceRank: 2 } };
+    expect(stats.a).toBeLessThan(10);
+    expect(pickParticipant(ranked, global).d01).toBe('A05');
   });
 
   it.each([

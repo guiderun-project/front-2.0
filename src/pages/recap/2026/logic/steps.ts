@@ -18,10 +18,10 @@ export const STEP_LABEL: Record<StepId, string> = {
 /** 자동으로 넘어가며 진행 표시와 이전 이동에서 제외한다. */
 export const isWaitStep = (id: StepId): boolean => id === 'analyzing' || id === 'selecting';
 
-/** 비로그인은 전체 기록과 로그인 안내, 그 밖에는 장표 뒤에 카드를 공개한다. */
-export const buildStepIds = (isGuest: boolean, slides: readonly Slide[]): StepId[] => {
+/** 개인 기록이 없으면 전체 기록과 안내, 그 밖에는 장표 뒤에 카드를 공개한다. */
+export const buildStepIds = (globalOnly: boolean, slides: readonly Slide[]): StepId[] => {
   const data = slides.map((slide) => slide.id);
-  if (isGuest) return [...data, 'closing'];
+  if (globalOnly) return [...data, 'closing'];
   return ['intro', 'analyzing', ...data, 'selecting', 'reveal', 'result'];
 };
 
