@@ -4,7 +4,7 @@ import { useState, type ReactElement } from 'react';
 import { HiddenText } from '@/components';
 import { CardCanvas } from '../components/CardCanvas';
 import { CardZoom } from '../components/CardZoom';
-import { burst, floatY } from '../components/motion';
+import { firework, floatY } from '../components/motion';
 import {
   Headline,
   Lead,
@@ -17,15 +17,28 @@ import { flattenReason } from '../logic/resultText';
 import { RECAP_COLOR, RECAP_GLOW } from '../palette';
 import type { StepProps } from './types';
 
-const PARTICLES = Array.from({ length: 16 }, (_, index) => {
-  const angle = (index / 16) * Math.PI * 2;
-  const distance = 110 + (index % 3) * 28;
-  return {
-    dx: `${Math.round(Math.cos(angle) * distance)}px`,
-    dy: `${Math.round(Math.sin(angle) * distance)}px`,
-    color: index % 2 === 0 ? '#FFFFFF' : RECAP_COLOR.primary,
-  };
-});
+const SPARK_COLORS = ['#FFFFFF', RECAP_COLOR.primary, '#FFD76A', '#FF9A8B'];
+
+/** 폭죽 두 개가 카드 왼쪽 위와 오른쪽 위에서 번갈아 두 번씩 터진다. */
+const BURSTS = [
+  { left: '17%', top: '14%', delay: 0 },
+  { left: '83%', top: '28%', delay: 180 },
+  { left: '17%', top: '14%', delay: 480 },
+  { left: '83%', top: '28%', delay: 660 },
+];
+
+const PARTICLES = BURSTS.flatMap((firework, order) =>
+  Array.from({ length: 18 }, (_, index) => {
+    const angle = (index / 18) * Math.PI * 2 + order * 0.2;
+    const distance = 52 + (index % 3) * 24;
+    return {
+      ...firework,
+      dx: `${Math.round(Math.cos(angle) * distance)}px`,
+      dy: `${Math.round(Math.sin(angle) * distance)}px`,
+      color: SPARK_COLORS[(index + order) % SPARK_COLORS.length],
+    };
+  }),
+);
 
 export const RevealStep = ({ user, cards, revealed, onReveal, onNext }: StepProps): ReactElement => {
   // 모아보기에서 돌아오면 이미 공개된 상태로 보여준다.
@@ -40,7 +53,7 @@ export const RevealStep = ({ user, cards, revealed, onReveal, onNext }: StepProp
         <Headline data-step-heading="" tabIndex={-1}>
           2026년 {user.name}님의
           <br />
-          {user.attendance.length > 0 ? '러너 유형은...' : 'GrP 카드는...'}
+          {user.attendance.length > 0 ? '대표 러너 유형은...' : 'GrP 카드는...'}
         </Headline>
 
         <Scene>
@@ -65,7 +78,16 @@ export const RevealStep = ({ user, cards, revealed, onReveal, onNext }: StepProp
               <Particle
                 aria-hidden="true"
                 key={index}
-                style={{ '--dx': particle.dx, '--dy': particle.dy, background: particle.color } as React.CSSProperties}
+                style={
+                  {
+                    '--dx': particle.dx,
+                    '--dy': particle.dy,
+                    left: particle.left,
+                    top: particle.top,
+                    animationDelay: `${particle.delay}ms`,
+                    background: particle.color,
+                  } as React.CSSProperties
+                }
               />
             ))}
         </Scene>
@@ -83,7 +105,7 @@ export const RevealStep = ({ user, cards, revealed, onReveal, onNext }: StepProp
       <StepFooter>
         {flipped ? (
           <PrimaryButton onClick={onNext} type="button">
-            {user.attendance.length > 0 ? '내 카드 모두 보기' : '저장·공유하기'}
+            {cards.length > 1 ? '내 카드 모두 보기' : '저장하러 가기'}
           </PrimaryButton>
         ) : (
           <PrimaryButton
@@ -151,11 +173,11 @@ const Face = styled.div<{ $front?: boolean }>(({ $front }) => ({
 
 const Particle = styled.span({
   position: 'absolute',
-  top: '50%',
-  left: '50%',
-  width: 10,
-  height: 10,
-  animation: `${burst} 900ms steps(8) both`,
+  width: 11,
+  height: 11,
+  zIndex: 1,
+  pointerEvents: 'none',
+  animation: `${firework} 600ms steps(8) both`,
   [REDUCED_MOTION]: { display: 'none' },
 });
 

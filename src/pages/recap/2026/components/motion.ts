@@ -64,8 +64,11 @@ export const fillIn = keyframes`
   to { opacity: 1; transform: scale(1); }
 `;
 
-export const burst = keyframes`
-  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+/** 터지기 전(지연 시간)에는 보이지 않는다. */
+export const firework = keyframes`
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  8% { opacity: 1; }
+  70% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); }
 `;
 

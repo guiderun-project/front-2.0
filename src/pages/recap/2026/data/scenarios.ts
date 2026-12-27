@@ -85,7 +85,7 @@ export const SCENARIOS: readonly Scenario[] = [
     dates: [on(11, SAT, 0), on(11, SAT, 2)],
     partners: { count: 2, newThisYear: 2 },
   })),
-  member('first-season', '첫 시즌', 'A07 B05 C06 · 3장', () => ({
+  member('first-season', '루키의 등장', 'A07 B05 C06 · 3장', () => ({
     name: '지안',
     seed: 9,
     dates: [on(4, SAT, 0), on(6, SAT, 0), on(9, SAT, 1)],

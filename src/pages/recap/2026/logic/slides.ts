@@ -247,7 +247,7 @@ export const communitySlide = (g: RecapGlobalStats): Slide => {
   const max = Math.max(...g.monthlyMeetings);
   return {
     id: 'community',
-    title: '올해의 가이드런',
+    title: '올해의 가이드런 돌아보기',
     intro: `올해 가이드런에서는 ${num(g.matchingCount)}회 매칭되어 함께 달렸어요.`,
     heading: 'GrP 전체 기록',
     art: 'calendar',
@@ -257,7 +257,7 @@ export const communitySlide = (g: RecapGlobalStats): Slide => {
       caption: '월별 모임 수',
       unit: '회',
     },
-    bottom: [stat('올해 열린 모임', `${g.eventCount}회`), stat('올해 처음 달린 러너', `${num(g.newRunnerCount)}명`)],
+    bottom: [stat('올해 열린 모임', `${g.eventCount}회`), stat('올해 함께 달린 러너', `${num(g.participantCount)}명`)],
     bottomStyle: 'list',
   };
 };

@@ -64,7 +64,6 @@ export const MOCK_GLOBAL_STATS: RecapGlobalStats = {
   participantCount: 274,
   maxAttendance: { vi: 142, guide: 150 },
   topTenMin: { vi: 49, guide: 20 },
-  newRunnerCount: 138,
   joinedThisYearCount: 298,
   memberCount: 810,
   hasRecruitingEvent: true,

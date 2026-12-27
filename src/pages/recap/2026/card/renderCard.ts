@@ -2,7 +2,7 @@ import type { RunnerCard } from '../types';
 import { CARD_STYLES } from './cardColors';
 import { ICON_SIZE, drawTypeIcon } from './typeIcons';
 
-/** 저장 이미지는 배경 없이 카드만 담는다. 둥근 모서리 바깥은 투명하다. */
+/** 카드 한 장의 크기. 저장 이미지의 배경은 renderStory 가 그린다. */
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1520;
 
@@ -117,7 +117,7 @@ const drawEdge = (ctx: Ctx) => {
   ctx.stroke();
 };
 
-/** 색 카드의 윗부분: 큰 제목과 구분선 */
+/** 색 카드의 윗부분: 큰 제목과 선정 이유 */
 const drawCardTop = (ctx: Ctx, { title, art, reason }: RunnerCard) => {
   const { color } = CARD_STYLES[art];
   const titleWidth = CARD_W - PAD * 2 - ICON_SIZE - 24;
@@ -142,12 +142,7 @@ const drawCardTop = (ctx: Ctx, { title, art, reason }: RunnerCard) => {
     ctx.fillText(line, CARD_X + PAD, CARD_Y + (lines.length > 1 ? 152 + index * 112 : 208));
   });
 
-  ctx.globalAlpha = 0.45;
-  ctx.fillStyle = color.ink;
-  ctx.fillRect(CARD_X + PAD, CARD_Y + 320, CARD_W - PAD * 2, 3);
-  ctx.globalAlpha = 1;
-
-  // 선정 이유는 제목 아래에 가볍게, 두 줄까지
+  // 선정 이유는 제목에서 화면 기준 16px 쯤 아래에 가볍게, 두 줄까지
   ctx.fillStyle = color.ink;
   let size = 40;
   let text: string[] = [];
@@ -157,7 +152,7 @@ const drawCardTop = (ctx: Ctx, { title, art, reason }: RunnerCard) => {
     size -= 2;
   } while (text.length > 2 && size > 28);
   text.slice(0, 2).forEach((line, index) => {
-    ctx.fillText(line, CARD_X + PAD, CARD_Y + 400 + index * 56);
+    ctx.fillText(line, CARD_X + PAD, CARD_Y + 352 + index * 56);
   });
 };
 
@@ -179,7 +174,7 @@ const drawCardBody = (ctx: Ctx, card: RunnerCard) => {
     ctx.fillText(line, left, CARD_Y + labelY + index * 64);
   });
   // 짧은 값("4년")만 유난히 커 보이지 않도록 크기를 고정한다. 넘칠 때만 줄인다.
-  fitFont(ctx, main.value, width, 153, 94, '400', FONT_NUMBER);
+  fitFont(ctx, main.value, width, 145, 89, '400', FONT_NUMBER);
   ctx.fillText(main.value, left, CARD_Y + (sub ? 796 : 930 + extra / 2));
 
   if (sub) {
@@ -187,7 +182,7 @@ const drawCardBody = (ctx: Ctx, card: RunnerCard) => {
     fitFont(ctx, sub.label, width - 270, 46, 32, '600');
     ctx.fillText(sub.label, left, CARD_Y + 998);
     ctx.textAlign = 'right';
-    fitFont(ctx, sub.value, 250, 124, 70, '400', FONT_NUMBER);
+    fitFont(ctx, sub.value, 250, 90, 60, '400', FONT_NUMBER);
     ctx.fillText(sub.value, CARD_X + CARD_W - TEXT_X, CARD_Y + 1022);
     ctx.textAlign = 'left';
   }
@@ -208,18 +203,4 @@ export const drawCard = (ctx: Ctx, card: RunnerCard, scale = 1): void => {
   drawTypeIcon(ctx, icon, CARD_X + CARD_W - PAD, CARD_Y + 278, color.pixel);
   drawCardBody(ctx, card);
   ctx.restore();
-};
-
-/** 1080×1920 PNG 로 내보낸다. */
-export const exportCardPng = async (card: RunnerCard): Promise<Blob> => {
-  await ensureCardAssets();
-  const canvas = document.createElement('canvas');
-  canvas.width = CARD_WIDTH;
-  canvas.height = CARD_HEIGHT;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('CANVAS_UNSUPPORTED');
-  drawCard(ctx, card, 1);
-  return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG_EXPORT_FAILED'))), 'image/png');
-  });
 };

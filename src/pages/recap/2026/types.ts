@@ -62,8 +62,7 @@ export type RecapGlobalStats = {
   maxAttendance: Record<Role, number>;
   /** 역할별 상위 10%에 드는 최저 참여 횟수 */
   topTenMin: Record<Role, number>;
-  /** NR, JN, MN */
-  newRunnerCount: number;
+  /** JN, MN */
   joinedThisYearCount: number;
   memberCount: number;
   hasRecruitingEvent: boolean;

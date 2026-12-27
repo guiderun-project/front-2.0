@@ -7,7 +7,7 @@ export const STEP_LABEL: Record<StepId, string> = {
   season: '언제 가장 많이 달렸을까요?',
   connections: '올해는 누구와 달렸을까요?',
   tenure: '선택 장표',
-  community: '올해의 가이드런',
+  community: '올해의 가이드런 돌아보기',
   mine: '나와 가이드런',
   selecting: '카드 생성 중',
   reveal: '대표 카드 공개',

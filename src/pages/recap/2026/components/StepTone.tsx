@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { HIGH_CONTRAST_SELECTOR } from '@/styles/highContrastStyles';
 
 import type { StepId } from '../types';
+import { DAWN_SKY } from './backdropShapes';
 
 export type ToneKey = StepId | 'loading';
 
@@ -20,7 +21,7 @@ const SKIES = {
   stage3: ['#0B1621', '#10273A', '#1A425B', '#385668', '#161D26'],
   stage4: ['#0D1723', '#14293F', '#284E6E', '#636378', '#1B1F2C'],
   stage5: ['#0E1A28', '#172F48', '#2F5D80', '#86727C', '#1F212E'],
-  dawn: ['#102032', '#1A3955', '#3F7394', '#BE9184', '#27252F'],
+  dawn: DAWN_SKY,
 } as const;
 
 const STEP_SKY: Record<ToneKey, keyof typeof SKIES> = {

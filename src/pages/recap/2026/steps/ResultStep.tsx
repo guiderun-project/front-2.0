@@ -20,7 +20,7 @@ import {
   StepFooter,
 } from '../components/ui';
 import { IconButton } from '../components/StoryFrame';
-import { exportCardPng } from '../card/renderCard';
+import { exportStoryPng } from '../card/renderStory';
 import { buildCardDescription, buildShareText, flattenReason } from '../logic/resultText';
 import { RECAP_COLOR, RECAP_FONT, RECAP_GLOW } from '../palette';
 import type { RunnerCard } from '../types';
@@ -56,6 +56,9 @@ const copyToClipboard = async (text: string): Promise<boolean> => {
   }
 };
 
+/** 리캡 공유로 들어온 링크를 구분한다. vite.config.ts 의 og:url 과 같은 값이어야 한다. */
+const SHARE_QUERY = '?share=recap2026';
+
 export const ResultStep = ({ global, user, cards, onRestart }: StepProps): ReactElement => {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -79,7 +82,7 @@ export const ResultStep = ({ global, user, cards, onRestart }: StepProps): React
     setBusy('save');
     setNotice(null);
     try {
-      const blob = await exportCardPng(card);
+      const blob = await exportStoryPng(card);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -96,29 +99,25 @@ export const ResultStep = ({ global, user, cards, onRestart }: StepProps): React
     }
   };
 
+  // 파일을 함께 보내면 링크 미리보기(OG 이미지)가 뜨지 않아, 문구와 링크만 보낸다.
   const share = async () => {
     setBusy('share');
     setNotice(null);
     const text = buildShareText(card);
+    const url = new URL(`${APP_PATH.RECAP_2026}${SHARE_QUERY}`, window.location.origin).href;
     try {
       if (typeof navigator.share !== 'function') {
-        // Web Share API 미지원 환경: 문구를 복사하고 이미지 저장을 안내한다.
-        const ok = await copyToClipboard(text);
+        // Web Share API 미지원 환경: 문구와 링크를 복사한다.
+        const ok = await copyToClipboard(`${text}\n${url}`);
         setNotice({
           kind: ok ? 'ok' : 'error',
           text: ok
-            ? '이 브라우저는 바로 공유를 지원하지 않아 결과 문구를 복사했어요. 이미지는 저장해서 공유해 주세요.'
+            ? '이 브라우저는 바로 공유를 지원하지 않아 결과 문구와 링크를 복사했어요.'
             : '이 브라우저는 바로 공유를 지원하지 않아요. 이미지를 저장해서 공유해 주세요.',
         });
         return;
       }
-      const blob = await exportCardPng(card);
-      const file = new File([blob], fileNameOf(card), { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text, title: '2026 GrP Recap' });
-      } else {
-        await navigator.share({ text, title: '2026 GrP Recap' });
-      }
+      await navigator.share({ title: '2026 GrP Recap', text, url });
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         setNotice({ kind: 'error', text: '공유하지 못했어요. 이미지를 저장한 뒤 직접 공유해 주세요.' });
@@ -233,7 +232,8 @@ const Deck = styled.div({
 });
 
 const Counter = styled.p(({ theme }) => ({
-  margin: 0,
+  // 두 글자의 행간을 빼고 눈에 보이는 간격이 제목과 12px 이 되게 당긴다.
+  margin: `${theme.pxToRem(-11)} 0 0`,
   fontSize: theme.pxToRem(14),
   color: RECAP_COLOR.muted,
 }));
@@ -283,8 +283,9 @@ const Message = styled.p<{ $error: boolean }>(({ $error, theme }) => ({
 }));
 
 const Row = styled.div(({ theme }) => ({
-  display: 'grid',
-  // 글자를 키우면 한 줄에 하나씩 쌓인다.
-  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))',
+  display: 'flex',
+  // 버튼 글자는 줄바꿈하지 않는다. 글자를 키워 자리가 모자라면 버튼이 한 줄에 하나씩 쌓인다.
+  flexWrap: 'wrap',
   gap: theme.spacing.md,
+  '& > button': { flex: '1 1 9rem', width: 'auto', paddingInline: theme.spacing.md, whiteSpace: 'nowrap' },
 }));
