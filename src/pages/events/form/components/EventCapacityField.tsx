@@ -19,6 +19,7 @@ const FIELDS = [
 ] as const;
 
 const REVEAL_DURATION = '240ms';
+const SHORT_VIEWPORT = '@media (max-height: 600px)';
 
 type LimitMode = typeof MODES[number][0];
 type LimitKey = typeof FIELDS[number]['key'];
@@ -259,6 +260,7 @@ const SheetContent = styled.div(({ theme }) => ({
   display: 'grid', gap: theme.spacing.md,
   padding: `0 ${theme.spacing['2xl']} ${theme.spacing.xl}`,
   '& p': { margin: 0 },
+  [SHORT_VIEWPORT]: { paddingBottom: theme.spacing.lg },
 }));
 
 const Options = styled.fieldset(({ theme }) => ({
@@ -281,6 +283,7 @@ const OptionCard = styled.div(({ theme }) => ({
 const Option = styled.label(({ theme }) => ({
   display: 'flex', alignItems: 'center', minHeight: theme.pxToRem(54),
   gap: theme.spacing.md, padding: `${theme.spacing.md} ${theme.spacing.xl}`, cursor: 'pointer',
+  [SHORT_VIEWPORT]: { minHeight: theme.pxToRem(44) },
 }));
 
 const Reveal = styled.div({
@@ -300,4 +303,5 @@ const RevealClip = styled.div({
 const Limits = styled.div(({ theme }) => ({
   display: 'grid', gap: theme.spacing.md,
   padding: `0 ${theme.spacing.xl} ${theme.spacing.xl}`,
+  [SHORT_VIEWPORT]: { paddingBottom: theme.spacing.lg },
 }));
