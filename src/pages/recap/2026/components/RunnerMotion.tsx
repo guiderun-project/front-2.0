@@ -5,7 +5,7 @@ import { useContext, useRef, type ReactElement } from 'react';
 import runnerOnDark from '@/assets/lotties/main_dark.json';
 import runnerOnLight from '@/assets/lotties/main_light.json';
 
-import runnerOnDarkThin from '../../assets/main_dark_thin.json';
+import runnerOnDarkThin from '../assets/main_dark_thin.json';
 import { ArtToneContext } from './artTone';
 import { useReducedMotion } from './motion';
 

@@ -1,10 +1,10 @@
 import { css } from '@emotion/react';
 
-import headingMedium from '../assets/Paperlogy-5Medium.woff2';
-import mainBold from '../assets/Paperlogy-7Bold.woff2';
-import introTitle from '../assets/Paperlogy-8ExtraBold.woff2';
-import mainNumber from '../assets/Galmuri11.woff2';
-import heading from '../assets/Mona12TextKR.woff2';
+import headingMedium from './assets/Paperlogy-5Medium.woff2';
+import mainBold from './assets/Paperlogy-7Bold.woff2';
+import introTitle from './assets/Paperlogy-8ExtraBold.woff2';
+import mainNumber from './assets/Galmuri11.woff2';
+import heading from './assets/Mona12TextKR.woff2';
 
 export const recapFontFaces = css`
   /* 제목·큰 글자·숫자: Mona12 한글판(Regular). 굵기를 가짜로 덧칠하지 않도록 전 구간에 지정한다. */

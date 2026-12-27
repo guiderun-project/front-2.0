@@ -7,7 +7,6 @@ import { STEP_LABEL } from '../logic/steps';
 import type { Stats } from '../logic/stats';
 import { RECAP_COLOR, RECAP_FONT } from '../palette';
 import type { CardId, RecapGlobalStats, StepId } from '../types';
-import { VersionSwitch } from '../../VersionSwitch';
 import { CardCanvas } from './CardCanvas';
 
 type NumericKey = 'a' | 't' | 'r' | 'w' | 'n' | 'q' | 'c' | 'f';
@@ -58,8 +57,6 @@ export const DevPanel = (props: DevPanelProps): ReactElement | null => {
           </Close>
         </Top>
         <Hint>검토용 패널이에요. 공유 이미지에는 포함되지 않아요.</Hint>
-
-        <VersionSwitch />
 
         <Field>
           <label htmlFor="recap-dev-scenario">Mock 사용자</label>
