@@ -9,7 +9,7 @@ import { useToast } from '@/components/Toast';
 import { APP_PATH } from '@/router/path';
 import { HIGH_CONTRAST_SELECTOR } from '@/styles/highContrastStyles';
 
-import { SHARE_QUERY, toCardProperties } from '../analytics';
+import { toCardProperties } from '../analytics';
 import { CardCanvas } from '../components/CardCanvas';
 import { Chip } from '../components/CardZoom';
 import {
@@ -107,7 +107,7 @@ export const ResultStep = ({ global, user, cards, onRestart, track }: StepProps)
     const trackShare = (result: 'shared' | 'copied' | 'copy_failed' | 'aborted' | 'error') =>
       track(ANALYTICS_EVENT.RECAP_SHARE_CLICKED, { ...toCardProperties(card, cards.length), result });
     const text = buildShareText(card);
-    const url = new URL(`${APP_PATH.RECAP_2026}${SHARE_QUERY}`, window.location.origin).href;
+    const url = new URL(APP_PATH.RECAP_2026, window.location.origin).href;
     try {
       if (typeof navigator.share !== 'function') {
         // Web Share API 미지원 환경: 문구와 링크를 복사한다.

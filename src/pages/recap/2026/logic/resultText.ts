@@ -13,8 +13,6 @@ export const buildCardDescription = (card: RunnerCard): string =>
 
 export const buildShareText = (card: RunnerCard): string =>
   [
-    `2026 GrP RECAP · 나의 러너 카드는 "${flattenReason(card.title)}"`,
-    card.reason,
-    buildStatsText(card),
-    '#가이드런 #GrP2026Recap',
+    `제 2026 가이드런 러너 카드는 ‘${flattenReason(card.title)}’예요.`,
+    '여러분은 올해 어떤 러너였나요?',
   ].join('\n');
