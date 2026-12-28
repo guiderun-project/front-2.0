@@ -2,7 +2,7 @@ import type { Theme } from '@emotion/react';
 import styled from '@emotion/styled';
 import { useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 
-import { HIGH_CONTRAST_SELECTOR, highContrastBoundary } from '@/styles/highContrastStyles';
+import { HIGH_CONTRAST_SELECTOR, highContrastBoundaryStyle } from '@/styles/highContrastStyles';
 
 import { PANEL, RECAP_COLOR } from '../palette';
 import { GRAIN_TILE, makeGrainTile } from './grainTile';
@@ -131,7 +131,7 @@ const Card = styled.section(({ theme }) => ({
     '&::before': { display: 'none' },
     boxShadow: 'none',
     color: RECAP_COLOR.navy,
-    ...highContrastBoundary,
+    ...highContrastBoundaryStyle(theme),
     '& h1, & dl dt, & ul': { color: RECAP_COLOR.navy },
   },
 }));
@@ -206,6 +206,6 @@ const Inner = styled.div(({ theme }) => ({
   [HIGH_CONTRAST_SELECTOR]: {
     background: RECAP_COLOR.solid,
     color: RECAP_COLOR.navy,
-    ...highContrastBoundary,
+    ...highContrastBoundaryStyle(theme),
   },
 }));

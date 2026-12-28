@@ -7,7 +7,7 @@ import { ANALYTICS_EVENT } from '@/api/core';
 import { HiddenText } from '@/components';
 import { useToast } from '@/components/Toast';
 import { APP_PATH } from '@/router/path';
-import { HIGH_CONTRAST_SELECTOR, highContrastBoundary } from '@/styles/highContrastStyles';
+import { HIGH_CONTRAST_SELECTOR } from '@/styles/highContrastStyles';
 
 import { SHARE_QUERY, toCardProperties } from '../analytics';
 import { CardCanvas } from '../components/CardCanvas';
@@ -277,7 +277,7 @@ const SideButton = styled(IconButton)({
   background: '#F4F7FB',
   color: '#101D3C',
   boxShadow: '0 4px 14px rgba(0, 0, 0, 0.45)',
-  [HIGH_CONTRAST_SELECTOR]: { background: RECAP_COLOR.solid, color: RECAP_COLOR.navy, ...highContrastBoundary },
+  [HIGH_CONTRAST_SELECTOR]: { background: RECAP_COLOR.solid, color: RECAP_COLOR.navy },
 });
 
 const SaveSlot = styled.div(({ theme }) => ({

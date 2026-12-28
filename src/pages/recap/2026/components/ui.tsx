@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { HiddenText } from '@/components';
-import { HIGH_CONTRAST_SELECTOR, highContrastBoundary } from '@/styles/highContrastStyles';
+import { HIGH_CONTRAST_SELECTOR, highContrastBoundaryStyle } from '@/styles/highContrastStyles';
 import { RECAP_COLOR, RECAP_FONT } from '../palette';
 import { useCountUp } from './motion';
 import { FooterSlotContext } from './footerSlot';
@@ -101,6 +101,11 @@ export const Lead = styled.p(({ theme }) => ({
   wordBreak: 'keep-all',
 }));
 
+const focusRing = (theme: { pxToRem: (n: number) => string }) => ({
+  outline: `4px solid ${RECAP_COLOR.cyan}`,
+  outlineOffset: theme.pxToRem(3),
+});
+
 const buttonBase = (theme: { spacing: Record<string, string>; radius: Record<string, string>; pxToRem: (n: number) => string }) => ({
   display: 'flex',
   alignItems: 'center',
@@ -117,10 +122,7 @@ const buttonBase = (theme: { spacing: Record<string, string>; radius: Record<str
   wordBreak: 'keep-all' as const,
   cursor: 'pointer',
   transition: 'transform 120ms ease',
-  '&:focus-visible': {
-    outline: `4px solid ${RECAP_COLOR.cyan}`,
-    outlineOffset: theme.pxToRem(3),
-  },
+  '&:focus-visible': focusRing(theme),
   '&:active:not(:disabled)': { transform: 'scale(0.98)' },
   '&:disabled': { opacity: 0.55, cursor: 'not-allowed' },
   [REDUCED_MOTION]: { transition: 'none' },
@@ -145,7 +147,10 @@ export const SecondaryButton = styled.button(({ theme }) => ({
   fontWeight: 600,
   lineHeight: 1.48,
   letterSpacing: '-0.022em',
-  [HIGH_CONTRAST_SELECTOR]: { ...highContrastBoundary },
+  [HIGH_CONTRAST_SELECTOR]: {
+    ...highContrastBoundaryStyle(theme),
+    '&:focus-visible': focusRing(theme),
+  },
 }));
 
 type CountProps = { value: number; suffix?: string };

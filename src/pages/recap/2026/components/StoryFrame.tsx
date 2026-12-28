@@ -8,6 +8,7 @@ import {
 } from 'react';
 
 import { HiddenText } from '@/components';
+import { HIGH_CONTRAST_SELECTOR, highContrastBoundaryStyle } from '@/styles/highContrastStyles';
 import { RECAP_COLOR, RECAP_FONT, RECAP_LETTER_SPACING, RECAP_POINT_FONT } from '../palette';
 import { Backdrop } from './Backdrop';
 import { FooterSlotContext } from './footerSlot';
@@ -163,6 +164,9 @@ const Segment = styled.li<{ $done: boolean }>(({ $done, theme }) => ({
   height: theme.pxToRem(4),
   borderRadius: 999,
   background: $done ? RECAP_COLOR.cyan : RECAP_COLOR.line,
+  [HIGH_CONTRAST_SELECTOR]: $done
+    ? {}
+    : { background: 'transparent', ...highContrastBoundaryStyle(theme) },
 }));
 
 const Toolbar = styled.div(({ theme }) => ({
@@ -189,26 +193,34 @@ const Brand = styled.span(({ theme }) => ({
   '& span': { color: RECAP_COLOR.brandText },
 }));
 
-export const IconButton = styled.button(({ theme }) => ({
-  display: 'grid',
-  placeItems: 'center',
-  minWidth: theme.pxToRem(44),
-  minHeight: theme.pxToRem(44),
-  padding: `0 ${theme.spacing.md}`,
-  border: 'none',
-  borderRadius: theme.radius.full,
-  background: RECAP_COLOR.white,
-  color: RECAP_COLOR.ink,
-  fontFamily: RECAP_FONT,
-  fontSize: theme.pxToRem(14),
-  fontWeight: 700,
-  cursor: 'pointer',
-  '&:disabled': { opacity: 0.35, cursor: 'not-allowed' },
-  '&:focus-visible': {
+export const IconButton = styled.button(({ theme }) => {
+  const focusRing = {
     outline: `4px solid ${RECAP_COLOR.cyan}`,
     outlineOffset: theme.pxToRem(2),
-  },
-}));
+  };
+
+  return {
+    display: 'grid',
+    placeItems: 'center',
+    minWidth: theme.pxToRem(44),
+    minHeight: theme.pxToRem(44),
+    padding: `0 ${theme.spacing.md}`,
+    border: 'none',
+    borderRadius: theme.radius.full,
+    background: RECAP_COLOR.white,
+    color: RECAP_COLOR.ink,
+    fontFamily: RECAP_FONT,
+    fontSize: theme.pxToRem(14),
+    fontWeight: 700,
+    cursor: 'pointer',
+    '&:disabled': { opacity: 0.35, cursor: 'not-allowed' },
+    '&:focus-visible': focusRing,
+    [HIGH_CONTRAST_SELECTOR]: {
+      ...highContrastBoundaryStyle(theme),
+      '&:focus-visible': focusRing,
+    },
+  };
+});
 
 /** 뒤로·닫기 아이콘. 24px, 둥근 2.2px 선 */
 const NavIcon = ({ d }: { d: string }): ReactElement => (
