@@ -4,6 +4,7 @@ import { useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { ANALYTICS_EVENT } from '@/api/core';
+import { api } from '@/api/services';
 import { HiddenText } from '@/components';
 import { useToast } from '@/components/Toast';
 import { useCheckWebview } from '@/hooks/useCheckWebview';
@@ -24,7 +25,7 @@ import {
 } from '../components/ui';
 import { IconButton } from '../components/StoryFrame';
 import { exportStoryPng } from '../card/renderStory';
-import { downloadStory, needsStoryPreview, readStoryImage } from '../card/saveStory';
+import { downloadStory, readStoryImage, storySaveMode } from '../card/saveStory';
 import { buildCardDescription, buildShareText, flattenReason } from '../logic/resultText';
 import { RECAP_COLOR, RECAP_FONT, RECAP_GLOW } from '../palette';
 import type { RunnerCard } from '../types';
@@ -89,14 +90,16 @@ export const ResultStep = ({ global, user, cards, onRestart, track }: StepProps)
     setNotice(null);
     try {
       const blob = await exportStoryPng(card);
-      if (needsStoryPreview(navigator.userAgent, isWebview, 'download' in HTMLAnchorElement.prototype)) {
+      const mode = storySaveMode(navigator.userAgent, isWebview, 'download' in HTMLAnchorElement.prototype);
+      const source = mode === 'server' ? await api.recap.imagePost(blob).catch(() => null) : blob;
+      if (mode === 'preview' || !source) {
         const src = await readStoryImage(blob);
         setPreview({ src, alt: buildCardDescription(card) });
         dialog.current?.showModal();
         trackSave('preview');
         return;
       }
-      downloadStory(blob, fileNameOf(card));
+      downloadStory(source, fileNameOf(card));
       trackSave('download_requested');
       showToast({ type: 'success', icon: 'check-lined', content: '이미지 다운로드를 요청했어요', placement: 'bottom', surface: 'light', duration: 1500 });
     } catch {

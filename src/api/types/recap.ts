@@ -1,5 +1,7 @@
 import type { EventType, UserType } from './common';
 
+export type RecapImageResponse = { key: string };
+
 export type RecapPath = {
   year: number;
 };

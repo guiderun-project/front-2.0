@@ -49,7 +49,7 @@ const sharePageMeta = (): Plugin => ({
 export default defineConfig({
   plugins: [react(), svgr(), sharePageMeta()],
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'netlify/**/*.test.ts'],
   },
   resolve: {
     alias: {
