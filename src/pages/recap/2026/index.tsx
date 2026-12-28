@@ -15,7 +15,7 @@ import { getRecapEntry, type RecapTrack } from './analytics';
 import { IconButton, StoryFrame } from './components/StoryFrame';
 import { fetchRecapData, fetchScenarioData, type RecapViewer } from './data/recapApi';
 import type { ScenarioId } from './data/scenarios';
-import { recapFontFaces } from './fonts';
+import { preloadRecapFonts, recapFontFaces } from './fonts';
 import { buildCard } from './config/cards';
 import { issueCards, pickParticipant } from './logic/select';
 import { communitySlide, mineSlide, participantSlides } from './logic/slides';
@@ -93,6 +93,10 @@ export const RecapPage = (): ReactElement => {
     const timer = window.setTimeout(() => setInitialLoadingElapsed(true), INITIAL_LOADING_MIN_MS);
     return () => window.clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    void preloadRecapFonts(viewer === 'member');
+  }, [viewer]);
 
   const status: 'loading' | 'error' | 'ready' = !initialLoadingElapsed
     ? 'loading'

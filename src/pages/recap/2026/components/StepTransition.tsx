@@ -22,8 +22,8 @@ export const StepTransition = ({ stepKey, onExited, children }: StepTransitionPr
   return (
     <AnimatePresence initial={false} mode="wait" onExitComplete={onExited}>
       <motion.div
-        animate={{ opacity: 1, y: 0, transition: { duration: reduced ? 0 : 0.36, ease: EASE } }}
-        exit={{ opacity: 0, y, pointerEvents: 'none', transition: { duration: reduced ? 0 : 0.18, ease: 'easeOut' } }}
+        animate={{ opacity: 1, y: 0, transition: { duration: reduced ? 0 : 0.5, ease: EASE } }}
+        exit={{ opacity: 0, y, pointerEvents: 'none', transition: { duration: reduced ? 0 : 0.22, ease: 'easeOut' } }}
         initial={{ opacity: 0, y }}
         key={stepKey}
         style={{ display: 'flex', flexDirection: 'column', flex: '1 0 auto' }}

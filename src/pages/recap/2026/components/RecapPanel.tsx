@@ -51,7 +51,7 @@ export const RecapPanel = ({ title, label, heading, art, chart = false, children
 export const PanelNumber = styled.p(({ theme }) => ({
   margin: 0,
   // 큰 숫자는 페이퍼로지. 올라가는 동안 폭이 흔들리지 않게 고정폭 숫자를 쓴다.
-  fontFamily: "'PaperlogyNumber', sans-serif",
+  fontFamily: 'var(--recap-number-font, PaperlogyNumber, sans-serif)',
   fontVariantNumeric: 'tabular-nums',
   letterSpacing: '-0.02em',
   fontWeight: 700,
@@ -152,7 +152,7 @@ const Title = styled.h1(({ theme }) => ({
   margin: 0,
   flex: 1,
   minWidth: 0,
-  fontFamily: "'PaperlogyHeading', sans-serif",
+  fontFamily: 'var(--recap-heading-font, PaperlogyHeading, sans-serif)',
   letterSpacing: '-0.02em',
   fontWeight: 500,
   fontSize: theme.pxToRem(28),
