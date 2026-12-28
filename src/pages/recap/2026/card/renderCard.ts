@@ -64,7 +64,7 @@ const fitFont = (
 };
 
 /** 명시적 줄바꿈을 존중하고, 너무 긴 줄은 어절 → 글자 순서로 줄바꿈한다. */
-export const wrapText = (ctx: Ctx, text: string, maxWidth: number): string[] => {
+const wrapText = (ctx: Ctx, text: string, maxWidth: number): string[] => {
   const lines: string[] = [];
   text.split('\n').forEach((segment) => {
     let current = '';

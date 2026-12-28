@@ -11,7 +11,7 @@ import {
 } from './dates';
 
 export const RECAP_YEAR = 2026;
-export const RECAP_END_DATE = '2026-12-31';
+const RECAP_END_DATE = '2026-12-31';
 
 const WEEKDAY = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 

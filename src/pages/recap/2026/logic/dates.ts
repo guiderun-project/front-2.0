@@ -84,7 +84,7 @@ export const formatDateKo = (date: string): string => {
 export const formatFullDateKo = (date: string): string =>
   `${date.slice(0, 4)}년 ${formatDateKo(date)}`;
 
-export const pad2 = (value: number): string => String(value).padStart(2, '0');
+const pad2 = (value: number): string => String(value).padStart(2, '0');
 
 export const toDateString = (year: number, month: number, day: number): string =>
   `${year}-${pad2(month)}-${pad2(day)}`;

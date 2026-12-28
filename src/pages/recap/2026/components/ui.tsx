@@ -208,7 +208,7 @@ const Stats = styled.dl(({ theme }) => ({
 }));
 
 /** 다음 화면으로 넘어가는 버튼 */
-export const NextButton = ({ children, onClick }: { children: ReactNode; onClick: () => void }): ReactElement => (
+const NextButton = ({ children, onClick }: { children: ReactNode; onClick: () => void }): ReactElement => (
   <PrimaryButton onClick={onClick} type="button">
     {children}
   </PrimaryButton>

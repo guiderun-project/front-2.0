@@ -7,7 +7,7 @@ export type ScenarioId =
   | 'continuing' | 'top' | 'crew' | 'once' | 'unknown' | 'summer' | 'all-season' | 'long-name'
   | 'np-past' | 'np-new' | 'np-old' | 'np-unknown' | 'guest' | 'restricted';
 
-export type Scenario = {
+type Scenario = {
   id: ScenarioId;
   label: string;
   /** 판정 결과로 기대하는 카드 */

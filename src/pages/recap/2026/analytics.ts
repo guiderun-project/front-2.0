@@ -7,9 +7,9 @@ export const SHARE_QUERY = '?share=recap2026';
 
 export const RECAP_HOME_BANNER_STATE = { recapEntry: 'home_banner' } as const;
 
-export type RecapEntry = 'home_banner' | 'share_link' | 'direct';
+type RecapEntry = 'home_banner' | 'share_link' | 'direct';
 
-export type RecapEventName =
+type RecapEventName =
   | typeof ANALYTICS_EVENT.RECAP_STEP_VIEWED
   | typeof ANALYTICS_EVENT.RECAP_CARD_REVEALED
   | typeof ANALYTICS_EVENT.RECAP_CARD_SAVED

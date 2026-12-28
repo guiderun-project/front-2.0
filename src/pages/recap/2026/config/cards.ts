@@ -16,7 +16,7 @@ const num = (value: number) => value.toLocaleString('ko-KR');
 const stat = (label: string, value: string): CardStat => ({ label, value });
 
 /** ‘함께 달린 달’은 한 달이면 월을, 여러 달이면 개월 수를 쓴다. */
-export const monthsStat = (s: Stats): CardStat =>
+const monthsStat = (s: Stats): CardStat =>
   stat('함께 달린 달', s.h === 1 ? `${s.months.findIndex((count) => count > 0) + 1}월` : `${s.h}개월`);
 
 const total = (s: Stats) => stat('올해 모임 참여', `${s.a}회`);
@@ -33,7 +33,7 @@ type Spec = {
 const topSeason = (s: Stats): Season => s.topSeasons[0] ?? 'spring';
 
 /** 기획서 4장의 카드 문장 31종. 1줄 권장, 최대 2줄. 문구는 이 표에서만 고친다. */
-export const CARD_SPECS: Record<CardId, Spec> = {
+const CARD_SPECS: Record<CardId, Spec> = {
   A00: { title: '올해의\n러너', reason: (s) => `${ROLE_LABEL[s.member.role]} 기준 참여 1위예요.`, main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: () => stat('참여 순위', '1위') },
   A01: { title: 'GrP\n올스타', reason: (s) => `${ROLE_LABEL[s.member.role]} 기준 참여 상위 10%예요.`, main: (s) => stat('올해 모임 참여', `${s.a}회`), sub: () => stat('참여 횟수', '상위 10%') },
   A02: { title: '레이스\n컬렉터', reason: '올해 여러 번 대회 출발선에 섰어요.', main: (s) => stat('올해 대회 참여', `${s.r}회`), sub: (s) => totalUnless(s, s.r) },

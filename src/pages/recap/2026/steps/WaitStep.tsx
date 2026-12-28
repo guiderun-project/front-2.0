@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { PixelArt } from '../components/PixelArt';
 import { Headline, Lead, StepContent } from '../components/ui';
 
-export const WAIT_STEP_MS = 2400;
+const WAIT_STEP_MS = 2400;
 
 const COPY = {
   analyzing: { title: '기록을 분석하고 있어요', body: '올해 함께 달린 순간을 모으는 중이에요.' },

@@ -42,7 +42,7 @@ export const RACE_DATES: readonly string[] = Array.from(
   (_, index) => SUNDAYS[2 + index * 4],
 );
 const RACE_DATE_SET = new Set(RACE_DATES);
-export const EVENT_DATES: readonly string[] = allDaysOf2026().filter(
+const EVENT_DATES: readonly string[] = allDaysOf2026().filter(
   (date) => [3, 4, 6].includes(getDayOfWeek(date)) || RACE_DATE_SET.has(date),
 );
 
@@ -67,7 +67,7 @@ const MOCK_TYPE_PARTICIPANT_COUNT: Record<Role, number> = { vi: 73, guide: 201 }
 export const on = (month: number, weekday: number, nth: number): string =>
   EVENT_DATES.filter((date) => getMonth(date) === month && getDayOfWeek(date) === weekday)[nth];
 
-export type DateSpec = {
+type DateSpec = {
   /** 참여 가능한 날짜 조건. 기본은 모든 모임 */
   allow?: (date: string) => boolean;
   /** 조건과 무관하게 반드시 포함할 모임 날짜 */
@@ -80,7 +80,7 @@ export type DateSpec = {
 };
 
 /** 같은 입력이면 항상 같은 날짜를 만든다. 모든 날짜는 실제 모임 날짜의 부분집합이다. */
-export const buildParticipationDates = (spec: DateSpec): string[] => {
+const buildParticipationDates = (spec: DateSpec): string[] => {
   const random = mulberry32(spec.seed);
   const off = new Set(spec.weeksOff ?? []);
   const include = new Set(spec.include ?? []);
@@ -124,7 +124,7 @@ const PARTNER_NAMES = [
   '천아린', '탄서우', '염지온', '위하엘',
 ];
 
-export type PartnerSpec = {
+type PartnerSpec = {
   count: number;
   /** 올해 처음 동반한 파트너 수 */
   newThisYear?: number;
@@ -138,7 +138,7 @@ export type PartnerSpec = {
   topRace?: number;
 };
 
-export const buildPartners = (spec: PartnerSpec, seed: number): Partner[] => {
+const buildPartners = (spec: PartnerSpec, seed: number): Partner[] => {
   const names = shuffle(PARTNER_NAMES, mulberry32(seed));
   const newThisYear = spec.newThisYear ?? 0;
   const firstRun = spec.firstRun ?? 0;
@@ -159,7 +159,7 @@ export const buildPartners = (spec: PartnerSpec, seed: number): Partner[] => {
   });
 };
 
-export const toAttendance = (dates: readonly string[]): Attendance[] =>
+const toAttendance = (dates: readonly string[]): Attendance[] =>
   uniqueSorted(dates).map((date) => ({
     date,
     kind: RACE_DATE_SET.has(date) ? 'race' : 'training',
