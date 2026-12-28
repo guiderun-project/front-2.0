@@ -31,6 +31,8 @@ import { WaitStep } from './steps/WaitStep';
 import type { StepProps } from './steps/types';
 import type { CardId, RecapData, Slide, StepId } from './types';
 
+const INITIAL_LOADING_MIN_MS = 2000;
+
 const STEP_COMPONENTS: Record<Exclude<StepId, 'analyzing' | 'selecting'>, (props: StepProps) => ReactElement> = {
   intro: IntroStep,
   together: SlideStep,
@@ -66,6 +68,7 @@ export const RecapPage = (): ReactElement => {
   const location = useLocation();
   const { user: authUser, isAuthReady } = useAuth();
   const [entry] = useState(() => getRecapEntry(location.search, location.state));
+  const [initialLoadingElapsed, setInitialLoadingElapsed] = useState(false);
   const [devUsed, setDevUsed] = useState(false);
   const [scenarioId, setScenarioId] = useState<ScenarioId | null>(null);
   const [forceError, setForceError] = useState(false);
@@ -86,8 +89,16 @@ export const RecapPage = (): ReactElement => {
     gcTime: 0,
   });
 
-  const status: 'loading' | 'error' | 'ready' =
-    forceError || recapQuery.isError ? 'error' : recapQuery.isPending ? 'loading' : 'ready';
+  useEffect(() => {
+    const timer = window.setTimeout(() => setInitialLoadingElapsed(true), INITIAL_LOADING_MIN_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const status: 'loading' | 'error' | 'ready' = !initialLoadingElapsed
+    ? 'loading'
+    : forceError || recapQuery.isError
+      ? 'error'
+      : recapQuery.isPending ? 'loading' : 'ready';
   const data: RecapData | null = status === 'ready' ? recapQuery.data ?? null : null;
 
   const session = data?.session ?? null;
