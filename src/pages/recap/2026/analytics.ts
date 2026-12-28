@@ -2,9 +2,6 @@ import { ANALYTICS_EVENT } from '@/api/core';
 
 import type { RunnerCard } from './types';
 
-/** 리캡 공유로 들어온 링크를 구분한다. vite.config.ts 의 og:url 과 같은 값이어야 한다. */
-export const SHARE_QUERY = '?share=recap2026';
-
 export const RECAP_HOME_BANNER_STATE = { recapEntry: 'home_banner' } as const;
 
 type RecapEntry = 'home_banner' | 'share_link' | 'direct';
@@ -23,7 +20,8 @@ export type RecapCta = 'login' | 'signup' | 'home' | 'next_event' | 'restart' | 
 export type RecapTrack = (event: RecapEventName, properties?: Record<string, unknown>) => void;
 
 export const getRecapEntry = (search: string, state: unknown): RecapEntry => {
-  if (new URLSearchParams(search).get('share') === new URLSearchParams(SHARE_QUERY).get('share')) {
+  // 이전에 공유된 링크에는 유입 구분용 쿼리스트링이 남아 있다.
+  if (new URLSearchParams(search).get('share') === 'recap2026') {
     return 'share_link';
   }
 

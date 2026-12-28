@@ -9,8 +9,6 @@ const SITE_URL = 'https://guiderun.org'
 const SHARE_PAGES = [
   {
     path: 'recap/2026',
-    // ResultStep 의 SHARE_QUERY 와 같은 값이어야 한다.
-    query: '?share=recap2026',
     title: '2026 가이드런 돌아보기',
     description: '2026년 함께 달린 순간을 돌아보고 나만의 러너 카드를 만나보세요',
     image: 'og-recap-2026.jpg',
@@ -39,7 +37,7 @@ const sharePageMeta = (): Plugin => ({
           `<meta property="og:image" content="${SITE_URL}/${page.image}" />`,
           '<meta property="og:image:width" content="1200" />',
           '<meta property="og:image:height" content="600" />',
-          `<meta property="og:url" content="${SITE_URL}/${page.path}${page.query}" />`,
+          `<meta property="og:url" content="${SITE_URL}/${page.path}" />`,
         ].join('\n    '),
       )
       this.emitFile({ type: 'asset', fileName: `${page.path}/index.html`, source: html })
