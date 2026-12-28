@@ -40,7 +40,7 @@ export const ClosingStep = ({ sessionKind, track }: StepProps): ReactElement => 
           </PrimaryButton>
         ) : (
           <>
-            <PrimaryButton onClick={() => go('login', APP_PATH.LOGIN)} type="button">
+            <PrimaryButton onClick={() => go('login', APP_PATH.INTRO)} type="button">
               로그인하기
             </PrimaryButton>
             <SecondaryButton onClick={() => go('signup', APP_PATH.SIGNUP)} type="button">
