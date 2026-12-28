@@ -1,17 +1,18 @@
 import { keyframes } from '@emotion/react';
 import styled from '@emotion/styled';
-import { useState, type CSSProperties, type ReactElement } from 'react';
+import { useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { ANALYTICS_EVENT } from '@/api/core';
 import { HiddenText } from '@/components';
 import { useToast } from '@/components/Toast';
+import { useCheckWebview } from '@/hooks/useCheckWebview';
 import { APP_PATH } from '@/router/path';
 import { HIGH_CONTRAST_SELECTOR } from '@/styles/highContrastStyles';
 
 import { toCardProperties } from '../analytics';
 import { CardCanvas } from '../components/CardCanvas';
-import { Chip } from '../components/CardZoom';
+import { CardDialog, Chip } from '../components/CardZoom';
 import {
   Chevron,
   Headline,
@@ -23,6 +24,7 @@ import {
 } from '../components/ui';
 import { IconButton } from '../components/StoryFrame';
 import { exportStoryPng } from '../card/renderStory';
+import { downloadStory, needsStoryPreview, readStoryImage } from '../card/saveStory';
 import { buildCardDescription, buildShareText, flattenReason } from '../logic/resultText';
 import { RECAP_COLOR, RECAP_FONT, RECAP_GLOW } from '../palette';
 import type { RunnerCard } from '../types';
@@ -61,6 +63,9 @@ const copyToClipboard = async (text: string): Promise<boolean> => {
 export const ResultStep = ({ global, user, cards, onRestart, track }: StepProps): ReactElement => {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { isWebview } = useCheckWebview();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [preview, setPreview] = useState<{ src: string; alt: string } | null>(null);
   const [selected, setSelected] = useState(0);
   const [busy, setBusy] = useState<'save' | 'share' | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
@@ -78,22 +83,24 @@ export const ResultStep = ({ global, user, cards, onRestart, track }: StepProps)
   };
 
   const save = async () => {
+    const trackSave = (result: 'preview' | 'download_requested' | 'error') =>
+      track(ANALYTICS_EVENT.RECAP_CARD_SAVED, { ...toCardProperties(card, cards.length), result });
     setBusy('save');
     setNotice(null);
     try {
       const blob = await exportStoryPng(card);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileNameOf(card);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      track(ANALYTICS_EVENT.RECAP_CARD_SAVED, { ...toCardProperties(card, cards.length), result: 'success' });
-      showToast({ type: 'success', icon: 'check-lined', content: '이미지를 저장했어요', placement: 'bottom', surface: 'light', duration: 1500 });
+      if (needsStoryPreview(navigator.userAgent, isWebview, 'download' in HTMLAnchorElement.prototype)) {
+        const src = await readStoryImage(blob);
+        setPreview({ src, alt: buildCardDescription(card) });
+        dialog.current?.showModal();
+        trackSave('preview');
+        return;
+      }
+      downloadStory(blob, fileNameOf(card));
+      trackSave('download_requested');
+      showToast({ type: 'success', icon: 'check-lined', content: '이미지 다운로드를 요청했어요', placement: 'bottom', surface: 'light', duration: 1500 });
     } catch {
-      track(ANALYTICS_EVENT.RECAP_CARD_SAVED, { ...toCardProperties(card, cards.length), result: 'error' });
+      trackSave('error');
       showToast({ type: 'error', icon: 'alert-circle-filled', content: '이미지를 저장하지 못했어요', placement: 'bottom', surface: 'light', duration: 1500 });
     } finally {
       setBusy(null);
@@ -212,6 +219,21 @@ export const ResultStep = ({ global, user, cards, onRestart, track }: StepProps)
           {notice && <Message $error={notice.kind === 'error'}>{notice.text}</Message>}
         </div>
       </StepContent>
+      <CardDialog aria-label="카드 이미지 저장" onClose={() => setPreview(null)} ref={dialog}>
+        {preview && (
+          <>
+            <StoryImage alt={preview.alt} src={preview.src} />
+            <SaveGuide>
+              이미지를 길게 눌러 저장해 주세요.
+              <br />
+              저장이 안 되면 화면을 캡처하거나 앱 메뉴에서 다른 브라우저로 열어 주세요.
+            </SaveGuide>
+            <SecondaryButton onClick={() => dialog.current?.close()} type="button">
+              닫기
+            </SecondaryButton>
+          </>
+        )}
+      </CardDialog>
       <StepFooter>
         <Row>
           <SecondaryButton
@@ -288,6 +310,22 @@ const SaveSlot = styled.div(({ theme }) => ({
   display: 'flex',
   justifyContent: 'center',
   gap: theme.spacing.md,
+}));
+
+const StoryImage = styled.img({
+  width: 'min(100%, 420px, max(180px, calc((100dvh - 200px) * 9 / 16)))',
+  height: 'auto',
+  flexShrink: 0,
+  WebkitTouchCallout: 'default',
+});
+
+const SaveGuide = styled.p(({ theme }) => ({
+  margin: 0,
+  maxWidth: theme.pxToRem(360),
+  fontFamily: RECAP_FONT,
+  fontSize: theme.pxToRem(15),
+  textAlign: 'center',
+  wordBreak: 'keep-all',
 }));
 
 const Message = styled.p<{ $error: boolean }>(({ $error, theme }) => ({

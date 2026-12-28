@@ -34,7 +34,7 @@ export const CardZoom = ({ card }: CardZoomProps): ReactElement => {
           크게 보기
         </ZoomChip>
       </Chips>
-      <Dialog aria-label={`${card.title.replace('\n', ' ')} 카드 크게 보기`} onClose={() => setOpen(false)} ref={dialog}>
+      <CardDialog aria-label={`${card.title.replace('\n', ' ')} 카드 크게 보기`} onClose={() => setOpen(false)} ref={dialog}>
         {open && (
           <>
             <Frame>
@@ -45,7 +45,7 @@ export const CardZoom = ({ card }: CardZoomProps): ReactElement => {
             </SecondaryButton>
           </>
         )}
-      </Dialog>
+      </CardDialog>
     </>
   );
 };
@@ -99,7 +99,7 @@ const Trigger = styled.button({
   cursor: 'zoom-in',
 });
 
-const Dialog = styled.dialog(({ theme }) => ({
+export const CardDialog = styled.dialog(({ theme }) => ({
   boxSizing: 'border-box',
   width: '100%',
   maxWidth: '100%',
