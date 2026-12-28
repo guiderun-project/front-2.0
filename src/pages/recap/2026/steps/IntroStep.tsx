@@ -44,7 +44,7 @@ const Kicker = styled.p(({ theme }) => ({
 
 const Title = styled.h1(({ theme }) => ({
   margin: 0,
-  fontFamily: "'PaperlogyIntro', sans-serif",
+  fontFamily: 'var(--recap-intro-font, PaperlogyIntro, sans-serif)',
   letterSpacing: '-0.02em',
   fontSize: theme.pxToRem(38),
   lineHeight: 1.3,

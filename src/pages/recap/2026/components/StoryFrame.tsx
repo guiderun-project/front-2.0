@@ -9,6 +9,7 @@ import {
 
 import { HiddenText } from '@/components';
 import { HIGH_CONTRAST_SELECTOR, highContrastBoundaryStyle } from '@/styles/highContrastStyles';
+import { getRecapFontStyle } from '../fonts';
 import { RECAP_COLOR, RECAP_FONT, RECAP_LETTER_SPACING, RECAP_POINT_FONT } from '../palette';
 import { Backdrop } from './Backdrop';
 import { FooterSlotContext } from './footerSlot';
@@ -51,6 +52,11 @@ export const StoryFrame = ({
 }: StoryFrameProps): ReactElement => {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
+  const [stepFonts, setStepFonts] = useState(() => ({ stepKey, style: getRecapFontStyle() }));
+  // 화면이 표시된 뒤 로드된 글꼴은 다음 단계에서만 사용한다.
+  if (stepFonts.stepKey !== stepKey) {
+    setStepFonts({ stepKey, style: getRecapFontStyle() });
+  }
 
   const level = stepNumber !== null && stepCount > 1 ? (stepNumber - 1) / (stepCount - 1) : null;
   const [snow, setSnow] = useState({ level: 0, from: 0 });
@@ -72,7 +78,7 @@ export const StoryFrame = ({
   };
 
   return (
-    <Root>
+    <Root style={stepFonts.style}>
       <StepTone step={stepKey} />
       <Backdrop />
       <Grain />
@@ -117,11 +123,11 @@ export const StoryFrame = ({
       </Announce>
       <Body ref={bodyRef}>
         <SnowContext.Provider value={snow}>
-          <FooterSlotContext.Provider value={footerSlot}>
-            <StepTransition onExited={handleExited} stepKey={stepKey}>
-              <StepSlot ref={focusHeading}>{children}</StepSlot>
-            </StepTransition>
-          </FooterSlotContext.Provider>
+          <StepTransition onExited={handleExited} stepKey={stepKey}>
+            <FooterSlotContext.Provider value={footerSlot && { element: footerSlot, fontStyle: stepFonts.style }}>
+              <StepSlot ref={focusHeading} style={stepFonts.style}>{children}</StepSlot>
+            </FooterSlotContext.Provider>
+          </StepTransition>
         </SnowContext.Provider>
       </Body>
       {/* 하단 버튼은 전환 모션 바깥의 고정된 자리에 그린다 */}
@@ -247,7 +253,7 @@ const NavButton = styled.button(({ theme }) => ({
   '&:focus-visible': { outline: `4px solid ${RECAP_COLOR.cyan}` },
 }));
 
-const StepSlot = styled.div({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
+const StepSlot = styled.div({ display: 'flex', flexDirection: 'column', flex: '1 0 auto', fontFamily: RECAP_FONT });
 
 const Announce = styled.p({
   position: 'absolute',

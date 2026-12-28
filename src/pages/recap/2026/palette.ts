@@ -34,9 +34,9 @@ export const RECAP_COLOR = {
 export const RECAP_GLOW = effect['card-shadow'];
 
 /** 제목·큰 값·숫자용 픽셀 글꼴(Mona12). 픽셀이 뭉개지지 않게 자간은 0 */
-export const RECAP_POINT_FONT = "'Mona12', sans-serif";
+export const RECAP_POINT_FONT = 'var(--recap-point-font, Mona12, sans-serif)';
 /** 본문은 서비스 기본 글꼴인 프리텐다드. 행간은 150% */
-export const RECAP_FONT = "'Pretendard', sans-serif";
+export const RECAP_FONT = 'var(--recap-font, Pretendard, sans-serif)';
 export const RECAP_LETTER_SPACING = '-0.18px';
 
 /** 정보 패널: 서비스 다크 배경(bg.brand-main)과 같은 청록 남색이 흐르는 카드 안에 밝은 안쪽 면. 모드와 무관한 고정 조합이다. */

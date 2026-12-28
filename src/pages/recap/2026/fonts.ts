@@ -1,4 +1,5 @@
 import { css } from '@emotion/react';
+import type { CSSProperties } from 'react';
 
 import headingMedium from './assets/Paperlogy-5Medium.woff2';
 import mainBold from './assets/Paperlogy-7Bold.woff2';
@@ -44,3 +45,31 @@ export const recapFontFaces = css`
     font-display: swap;
   }
 `;
+
+export const preloadRecapFonts = async (hasMemberIntro: boolean): Promise<void> => {
+  if (!document.fonts) return;
+
+  const fonts = ['400 16px Pretendard', '700 16px Mona12'];
+  if (hasMemberIntro) fonts.push('400 38px PaperlogyIntro');
+  fonts.push('500 28px PaperlogyHeading', '700 46px PaperlogyNumber');
+
+  await Promise.allSettled(fonts.map((font) => document.fonts.load(font, 'GrP 가이드런 2026')));
+};
+
+export const getRecapFontStyle = (): CSSProperties & Record<`--recap-${string}`, string> => {
+  const loadedFonts = new Set(
+    Array.from(document.fonts ?? [])
+      .filter((font) => font.status === 'loaded')
+      .map((font) => font.family.replace(/['"]/g, '')),
+  );
+  const baseFont = loadedFonts.has('Pretendard') ? 'Pretendard, sans-serif' : 'system-ui, sans-serif';
+  const fontOrFallback = (family: string) => loadedFonts.has(family) ? `${family}, sans-serif` : baseFont;
+
+  return {
+    '--recap-font': baseFont,
+    '--recap-point-font': fontOrFallback('Mona12'),
+    '--recap-intro-font': fontOrFallback('PaperlogyIntro'),
+    '--recap-heading-font': fontOrFallback('PaperlogyHeading'),
+    '--recap-number-font': fontOrFallback('PaperlogyNumber'),
+  };
+};

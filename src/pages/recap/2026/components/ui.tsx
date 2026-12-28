@@ -43,6 +43,7 @@ const Footer = styled.footer(({ theme }) => ({
   flexDirection: 'column',
   gap: theme.spacing.md,
   padding: `${theme.spacing.sm} ${theme.spacing['2xl']} max(${theme.spacing.lg}, env(safe-area-inset-bottom))`,
+  fontFamily: RECAP_FONT,
   // 눈이 초점 테두리를 가리지 않게 버튼에 초점이 있을 때는 옅게 한다.
   '&:has(:focus-visible) [data-snow]': { opacity: 0.3 },
 }));
@@ -53,11 +54,11 @@ export const StepFooter = ({ children }: { children: ReactNode }): ReactElement 
   if (!slot) return null;
 
   return createPortal(
-    <Footer>
+    <Footer style={slot.fontStyle}>
       <SnowDrift />
       {children}
     </Footer>,
-    slot,
+    slot.element,
   );
 };
 
