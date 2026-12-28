@@ -103,11 +103,10 @@ const seasonSlide = (s: Stats, card: CardId): Slide => {
 
 /** 올해 가장 많이 만난 파트너의 이름. 파트너 실명은 본인만 보는 장표에만 쓴다. */
 const topPartnerName = (s: Stats): string => {
-  const names = s.leaders.flatMap((partner) => (partner.name ? [`${partner.name}님`] : []));
-  if (names.length === 0) return '이름을 알 수 없는 파트너';
-  if (s.leaders.length === 1) return names[0];
-  if (s.leaders.length === 2 && names.length === 2) return names.join(', ');
-  return `${names[0]} 외 ${s.leaders.length - 1}명`;
+  const names = s.leaders
+    .flatMap((partner) => (partner.name ? [`${partner.name}님`] : []))
+    .slice(0, 2);
+  return names.length > 0 ? names.join(', ') : '이름을 알 수 없는 파트너';
 };
 
 /** 파트너 실명은 본인만 보는 D03·D04 장표에만 쓴다. */

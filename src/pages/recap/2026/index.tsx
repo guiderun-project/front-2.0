@@ -55,11 +55,21 @@ const DevPanel = import.meta.env.DEV
  * Recap 은 앱 설정과 무관하게 다크 기반으로 보여준다. 이 페이지가 떠 있는 동안만
  * 다크 토큰을 덮어쓰며, 고대비 모드의 색은 건드리지 않는다.
  */
-const recapDarkScope = css`
+const recapPageStyles = css`
   :root:not([data-contrast='high']) {
     ${colorModeCssVariables.dark}
     ${gradientModeCssVariables.dark}
     color-scheme: dark;
+  }
+
+  :root,
+  [data-recap-page],
+  [data-recap-page] * {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 `;
 
@@ -220,8 +230,8 @@ export const RecapPage = (): ReactElement => {
   })();
 
   return (
-    <PageLayout background="bg.subtle">
-      <Global styles={[recapFontFaces, recapDarkScope]} />
+    <PageLayout background="bg.subtle" data-recap-page="">
+      <Global styles={[recapFontFaces, recapPageStyles]} />
       <StoryFrame
         canGoPrev={canGoPrev}
         onClose={() => {
