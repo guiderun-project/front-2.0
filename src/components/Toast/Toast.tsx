@@ -8,6 +8,7 @@ import { highContrastBoundary } from '@/styles/highContrastStyles';
 
 import {
   TOAST_CLOSE_TRANSITION,
+  TOAST_FADE_TRANSITION,
   TOAST_HIDDEN_ANIMATION,
   TOAST_ICON_COLOR,
   TOAST_OPEN_TRANSITION,
@@ -24,23 +25,25 @@ type ToastProps = {
 
 export const Toast = ({ shouldReduceMotion, toast }: ToastProps): ReactElement => {
   const isClosing = toast.phase === 'closing';
+  // 하단 토스트는 위아래 움직임만 뒤집어 아래에서 올라온다.
+  const direction = toast.placement === 'bottom' ? -1 : 1;
+  const visible = { ...TOAST_VISIBLE_ANIMATION, y: TOAST_VISIBLE_ANIMATION.y * direction };
+  const hidden = { ...TOAST_HIDDEN_ANIMATION, y: TOAST_HIDDEN_ANIMATION.y * direction };
+  // 하단 토스트는 내려가지 않고 제자리에서 흐려진다.
+  const closed = toast.placement === 'bottom' ? { ...visible, opacity: 0 } : hidden;
 
   return (
     <ToastRoot
       key={toast.id}
-      initial={shouldReduceMotion ? false : TOAST_HIDDEN_ANIMATION}
-      animate={
-        shouldReduceMotion
-          ? TOAST_VISIBLE_ANIMATION
-          : isClosing
-            ? TOAST_HIDDEN_ANIMATION
-            : TOAST_VISIBLE_ANIMATION
-      }
+      initial={shouldReduceMotion ? false : hidden}
+      animate={shouldReduceMotion ? visible : isClosing ? closed : visible}
       transition={
         shouldReduceMotion
           ? TOAST_REDUCED_MOTION_TRANSITION
           : isClosing
-            ? TOAST_CLOSE_TRANSITION
+            ? toast.placement === 'bottom'
+              ? TOAST_FADE_TRANSITION
+              : TOAST_CLOSE_TRANSITION
             : TOAST_OPEN_TRANSITION
       }
     >

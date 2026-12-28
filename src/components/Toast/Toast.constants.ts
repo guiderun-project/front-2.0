@@ -38,6 +38,11 @@ export const TOAST_CLOSE_TRANSITION = {
   mass: 1.2,
 } as const satisfies Transition;
 
+export const TOAST_FADE_TRANSITION = {
+  duration: 0.3,
+  ease: 'easeOut',
+} as const satisfies Transition;
+
 export const TOAST_SWEEP_TRANSITION = {
   delay: 0.32,
   duration: 0.78,
