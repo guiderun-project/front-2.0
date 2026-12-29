@@ -44,6 +44,10 @@ export type MyPageResponse = {
     totalCount: number;
     competitionCount: number;
     trainingCount: number;
+    weeklyActivities?: Array<{
+      weekStartDate: string;
+      count: number | null;
+    }>;
   };
   personalInfo: {
     birthDate: string | null;
@@ -125,6 +129,9 @@ export type MyActivityPartnerSort = ValueOf<typeof MY_ACTIVITY_PARTNER_SORTS>;
 export type MyActivityEventsQuery = {
   type?: EventListTypeFilter;
   relation?: MyActivityEventRelationFilter;
+  startDate?: string;
+  endDate?: string;
+  attendedOnly?: boolean;
   page?: number;
 };
 

@@ -61,7 +61,10 @@ export type TimeValue = {
 export type TimeInputProps = {
   label: string;
   helperText?: ReactNode;
+  /** 세 칸 모두에 해당하는 오류 메시지 */
   errorText?: ReactNode;
+  /** 해당 칸에만 연결되는 오류 메시지 */
+  segmentErrors?: Partial<Record<keyof TimeValue, string>>;
   value?: TimeValue;
   defaultValue?: TimeValue;
   onChange?: (value: TimeValue) => void;

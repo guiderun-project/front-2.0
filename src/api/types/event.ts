@@ -1,4 +1,11 @@
 import type {
+  EventPermissions,
+  EventProgramChange,
+  EventProgramSummary,
+  ProgramPolicySubmission,
+} from './program';
+
+import type {
   EventCategory,
   EventListTab,
   EventListTypeFilter,
@@ -54,10 +61,25 @@ export type EventListGetRequest = {
   page: number;
 };
 
+export type EventCapacityInput =
+  | { mode: 'UNLIMITED' }
+  | { mode: 'TOTAL'; total: number }
+  | { mode: 'BY_TYPE'; vi: number; guide: number };
+
+export type EventCapacity = Exclude<EventCapacityInput, { mode: 'BY_TYPE' }>
+  | { mode: 'BY_TYPE'; vi: number; guide: number; total: number };
+
+export type EventApplicantCounts = {
+  totalCount: number;
+  viCount: number;
+  guideCount: number;
+};
+
 export type EventListGetResponse = {
   items: Array<{
     id: number;
     recruitStatus: Exclude<RecruitStatus, 'RECRUIT_END'>;
+    displayRecruitStatus?: RecruitStatus;
     name: string;
     type: EventType;
     dateText: string;
@@ -83,6 +105,9 @@ export type EventDetailResponse = {
   eventType: EventType;
   eventCategory: EventCategory;
   recruitStatus: RecruitStatus;
+  displayRecruitStatus?: RecruitStatus;
+  capacity?: EventCapacity;
+  applicantCounts?: EventApplicantCounts;
   isPrivate: boolean;
   organizer: {
     name: string;
@@ -98,10 +123,14 @@ export type EventDetailResponse = {
   expectedRunningDistanceKm: number | null;
   content: string;
   additionalQuestions: AdditionalQuestionDetail[];
+  kakaoShareImageUrl?: string | null;
   viewer: {
     isApplied: boolean;
     isOrganizer: boolean;
     applyGroup: RunningGroup | null;
+    isProgramManager?: boolean;
+    program?: EventProgramSummary | null;
+    permissions?: EventPermissions;
   } | null;
 };
 
@@ -125,6 +154,9 @@ export type AdditionalQuestionDetail =
     };
 
 export type EventCreateRequest = {
+  capacity?: EventCapacityInput;
+  programId?: number;
+  programPolicyResponses?: ProgramPolicySubmission[];
   recruitStartDate: string;
   recruitEndDate: string;
   name: string;
@@ -152,10 +184,11 @@ export type EventUpdatePath = EventDetailPath;
 
 export type EventUpdateRequest = Omit<
   EventCreateRequest,
-  'isPrivate' | 'expectedRunningDistanceKm' | 'additionalQuestions'
+  'isPrivate' | 'expectedRunningDistanceKm' | 'additionalQuestions' | 'programId' | 'programPolicyResponses'
 > & {
   isPrivate: boolean;
   expectedRunningDistanceKm?: number | null;
+  programChange?: EventProgramChange;
 };
 
 export type EventUpdateResponse = EventCreateResponse;

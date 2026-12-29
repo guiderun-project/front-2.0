@@ -146,7 +146,7 @@ export const EventDetailRouteProvider = (): ReactElement => {
           onReset={reset}
         >
           <Suspense fallback={<EventDetailRouteLoader />}>
-            <EventDetailRouteContent eventId={eventId} viewerKey={viewerKey} />
+            <EventDetailRouteContent key={viewerKey} eventId={eventId} viewerKey={viewerKey} />
           </Suspense>
         </ErrorBoundary>
       )}

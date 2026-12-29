@@ -1,3 +1,4 @@
+import { eventListQueryKeys } from '../../queryKeys';
 import { useState } from 'react';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -51,6 +52,7 @@ export const useEventDetailCtaActionProps = ({
   const cancelApplicationMutation = useMutation({
     mutationFn: () => api.application.cancelDelete({ eventId }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       setIsCancelApplicationConfirmOpen(false);
       trackEvent(ANALYTICS_EVENT.APPLICATION_CANCELED, {
         eventCategory,

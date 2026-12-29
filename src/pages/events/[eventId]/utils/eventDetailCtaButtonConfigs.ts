@@ -30,6 +30,7 @@ type EventDetailCtaParams = {
   isEventDateStarted: boolean;
   isApplied: boolean;
   recruitStatus: RecruitStatus;
+  displayRecruitStatus?: RecruitStatus;
 };
 
 const EVENT_UPCOMING_DISABLED_BUTTON = {
@@ -65,6 +66,7 @@ export const getEventDetailCtaButtonConfigs = ({
   isEventDateStarted,
   isApplied,
   recruitStatus,
+  displayRecruitStatus,
 }: EventDetailCtaParams): EventDetailCtaConfig[] => {
   if (isEventOrganizer) {
     return getManagementCtaButtonConfigs({
@@ -73,7 +75,12 @@ export const getEventDetailCtaButtonConfigs = ({
     });
   }
 
-  return getParticipantCtaButtonConfigs({ isApplied, recruitStatus });
+  return getParticipantCtaButtonConfigs({
+    isApplied,
+    recruitStatus: isApplied && displayRecruitStatus !== 'RECRUIT_END'
+      ? recruitStatus
+      : displayRecruitStatus ?? recruitStatus,
+  });
 };
 
 type ManagementCtaParams = Pick<
@@ -164,6 +171,6 @@ const getParticipantCtaButtonConfigs = ({
     case 'RECRUIT_UPCOMING':
       return [EVENT_UPCOMING_NOTICE];
     case 'RECRUIT_END':
-      return [EVENT_CLOSED_NOTICE];
+      return [{ action: 'notice', label: '종료된 모임이에요' }];
   }
 };

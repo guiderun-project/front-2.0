@@ -36,23 +36,11 @@ type KakaoShareDefaultOptions = {
   }[];
 };
 
-type KakaoShareCustomOptions = {
-  templateId: number;
-  templateArgs: {
-    title: string;
-    content: string;
-    REGI_WEB_DOMAIN: string;
-    EVENT_URL: string;
-    STATUS_URL: string;
-  };
-};
-
 type KakaoJavascriptSdk = {
-  cleanup: () => void;
+  isInitialized: () => boolean;
   init: (javascriptKey: string) => void;
   Share: {
     sendDefault: (options: KakaoShareDefaultOptions) => void;
-    sendCustom: (options: KakaoShareCustomOptions) => void;
   };
 };
 

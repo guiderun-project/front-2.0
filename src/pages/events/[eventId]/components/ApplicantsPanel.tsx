@@ -51,6 +51,10 @@ export const ApplicantsPanel = ({
   }
 
   const { groups, summary } = data;
+  const capacity = summary.capacity;
+  const totalLimit = capacity?.mode === 'UNLIMITED' ? undefined : capacity?.total;
+  const viLimit = capacity?.mode === 'BY_TYPE' ? capacity.vi : undefined;
+  const guideLimit = capacity?.mode === 'BY_TYPE' ? capacity.guide : undefined;
 
   if (summary.totalCount === 0 || groups.length === 0) {
     return (
@@ -69,24 +73,30 @@ export const ApplicantsPanel = ({
             신청인원
           </Text>
           <Text color="text.tertiary" font="body-m-m">
-            총 {summary.totalCount}명
+            총 {formatCount(summary.totalCount, totalLimit)}
           </Text>
         </SummaryHeader>
         <SummaryBreakdown aria-hidden={true}>
           <SummaryBreakdownItem>
-            <SummaryAvatar>
-              <RunnerTypeAvatar size="s" type="VI" />
-            </SummaryAvatar>
+            <SummaryType>
+              <SummaryAvatar>
+                <RunnerTypeAvatar size="s" type="VI" />
+              </SummaryAvatar>
+              <Text color="text.primary" font="body-m-m">시각장애러너</Text>
+            </SummaryType>
             <Text color="text.primary" font="body-m-m">
-              시각장애러너 {summary.viCount}명
+              {formatCount(summary.viCount, viLimit)}
             </Text>
           </SummaryBreakdownItem>
           <SummaryBreakdownItem>
-            <SummaryAvatar>
-              <RunnerTypeAvatar size="s" type="GUIDE" />
-            </SummaryAvatar>
+            <SummaryType>
+              <SummaryAvatar>
+                <RunnerTypeAvatar size="s" type="GUIDE" />
+              </SummaryAvatar>
+              <Text color="text.primary" font="body-m-m">가이드러너</Text>
+            </SummaryType>
             <Text color="text.primary" font="body-m-m">
-              가이드러너 {summary.guideCount}명
+              {formatCount(summary.guideCount, guideLimit)}
             </Text>
           </SummaryBreakdownItem>
         </SummaryBreakdown>
@@ -185,10 +195,19 @@ const ApplicantRow = ({
   );
 };
 
+const formatCount = (count: number, limit?: number) =>
+  limit === undefined ? `${count}명` : `${count}명 / ${limit}명`;
+
+const describeCount = (count: number, limit?: number) =>
+  limit === undefined ? `${count}명 신청` : `정원 ${limit}명 중 ${count}명 신청`;
+
 const getSummaryDescription = (
   summary: EventApplicantListResponse["summary"],
 ) => {
-  return `신청인원 총 ${summary.totalCount}명, 시각장애러너 ${summary.viCount}명, 가이드러너 ${summary.guideCount}명`;
+  const capacity = summary.capacity;
+  const types = capacity?.mode === 'BY_TYPE' ? capacity : undefined;
+  const totalLimit = capacity?.mode === 'UNLIMITED' ? undefined : capacity?.total;
+  return `신청인원 ${describeCount(summary.totalCount, totalLimit)}. 시각장애러너 ${describeCount(summary.viCount, types?.vi)}. 가이드러너 ${describeCount(summary.guideCount, types?.guide)}`;
 };
 
 const getApplicantDescription = (
@@ -224,6 +243,8 @@ const SummaryCard = styled.div(({ theme }) => ({
 
 const SummaryHeader = styled.div(({ theme }) => ({
   display: "flex",
+  justifyContent: "space-between",
+  flexWrap: "wrap",
   alignItems: "center",
   gap: theme.spacing.md,
   minWidth: 0,
@@ -237,9 +258,17 @@ const SummaryBreakdown = styled.div(({ theme }) => ({
 
 const SummaryBreakdownItem = styled.div(({ theme }) => ({
   display: "flex",
+  justifyContent: "space-between",
+  flexWrap: "wrap",
   alignItems: "center",
   gap: theme.spacing.md,
   minWidth: 0,
+}));
+
+const SummaryType = styled.span(({ theme }) => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: theme.spacing.md,
 }));
 
 const SummaryAvatar = styled.span({

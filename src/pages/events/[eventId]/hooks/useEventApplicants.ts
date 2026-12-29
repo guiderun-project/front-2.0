@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/api/services';
+import { useAuth } from '@/contexts';
 
-import { eventDetailQueryKeys } from '../queryKeys';
+import { eventDetailQueryKeys, getEventDetailViewerKey } from '../queryKeys';
 import type { EventDetailTab } from '../types';
 
 type UseEventApplicantsParams = {
@@ -20,6 +21,7 @@ export const useEventApplicants = ({
   canViewApplicants,
   eventId,
 }: UseEventApplicantsParams) => {
+  const { user } = useAuth();
   const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(
     null,
   );
@@ -39,6 +41,7 @@ export const useEventApplicants = ({
     queryKey: eventDetailQueryKeys.applicantForm(
       eventId,
       selectedApplicantId ?? 'none',
+      getEventDetailViewerKey(user?.userId),
     ),
     queryFn: () => {
       if (!selectedApplicantId) {
@@ -51,6 +54,8 @@ export const useEventApplicants = ({
       });
     },
     enabled: canFetchApplicantForm,
+    staleTime: 0,
+    gcTime: 0,
   });
 
   const openApplicantForm = (applicantId: string) => {
@@ -70,6 +75,6 @@ export const useEventApplicants = ({
     applicantsQuery,
     closeApplicantForm,
     openApplicantForm,
-    selectedApplicantId,
+    selectedApplicantId: canViewApplicantForm ? selectedApplicantId : null,
   };
 };

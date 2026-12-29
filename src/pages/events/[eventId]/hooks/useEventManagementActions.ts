@@ -1,7 +1,8 @@
+import { eventListQueryKeys } from '../../queryKeys';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
-import { ANALYTICS_EVENT, getApiErrorMessage, trackEvent } from '@/api/core';
+import { ANALYTICS_EVENT, getApiErrorMessage, isApiError, trackEvent } from '@/api/core';
 import { api } from '@/api/services';
 import { useToast } from '@/components';
 import { APP_PATH } from '@/router/path';
@@ -38,6 +39,7 @@ export const useEventManagementActions = ({
   const closeRecruitmentMutation = useMutation({
     mutationFn: () => api.event.closePatch({ eventId }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       onClose();
       showToast({
         type: 'success',
@@ -49,6 +51,9 @@ export const useEventManagementActions = ({
       });
     },
     onError: (error) => {
+      if (isApiError(error) && error.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: eventDetailQueryKeys.detailRoot(eventId) });
+      }
       showToast({
         type: 'error',
         icon: 'alert-circle-filled',
@@ -59,6 +64,7 @@ export const useEventManagementActions = ({
   const deleteEventMutation = useMutation({
     mutationFn: () => api.event.delete({ eventId }),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventListQueryKeys.root });
       onDeleteSuccess();
       onClose();
       void queryClient.invalidateQueries({ queryKey: eventDetailQueryKeys.root });
@@ -69,6 +75,9 @@ export const useEventManagementActions = ({
       });
     },
     onError: (error) => {
+      if (isApiError(error) && error.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: eventDetailQueryKeys.detailRoot(eventId) });
+      }
       window.alert(getApiErrorMessage(error, '모집 게시글 삭제에 실패했어요.'));
     },
   });
@@ -97,6 +106,9 @@ export const useEventManagementActions = ({
       }
     },
     onError: (error) => {
+      if (isApiError(error) && error.status === 403) {
+        void queryClient.invalidateQueries({ queryKey: eventDetailQueryKeys.detailRoot(eventId) });
+      }
       window.alert(
         getApiErrorMessage(error, '출석 인원 명단 추출에 실패했어요.'),
       );

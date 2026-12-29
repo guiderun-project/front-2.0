@@ -102,9 +102,11 @@ export const useEventDetailCta = ({
         isEventDateStarted,
         isApplied: event.viewer?.isApplied === true,
         recruitStatus: event.recruitStatus,
+        displayRecruitStatus: event.displayRecruitStatus,
       }),
     [
       event.recruitStatus,
+      event.displayRecruitStatus,
       event.viewer?.isApplied,
       isEventOrganizer,
       isEventDateStarted,

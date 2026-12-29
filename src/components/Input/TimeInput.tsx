@@ -34,7 +34,7 @@ const SEGMENTS: ReadonlyArray<{
 // 다음 칸으로 포커스를 옮겨 연속 입력을 지원하고, 빈 칸에서 Backspace 시 이전 칸으로 이동한다.
 const MAX_SEGMENT_LENGTH = 2;
 
-// 분/초는 0~59만 유효하다. (시는 상한을 두지 않는다.)
+// 분/초가 허용 범위를 벗어나면 현재 칸에서 수정할 수 있게 포커스를 유지한다.
 const MINUTE_SECOND_MAX = 59;
 const CAPPED_SEGMENT_KEYS: ReadonlySet<SegmentKey> = new Set([
   "minutes",
@@ -45,6 +45,7 @@ export const TimeInput = ({
   label,
   helperText,
   errorText,
+  segmentErrors,
   value,
   defaultValue,
   onChange,
@@ -63,16 +64,19 @@ export const TimeInput = ({
   );
   const current = isControlled ? value : internalValue;
 
-  const hasError = Boolean(errorText);
-  const message = hasError ? errorText : helperText;
-  const hasMessage = Boolean(message);
+  const hasGroupError = Boolean(errorText);
+  const segmentErrorMessages = SEGMENTS.map(({ key }) => segmentErrors?.[key])
+    .filter(Boolean)
+    .join(" ");
+  const hasError = hasGroupError || Boolean(segmentErrorMessages);
+  const sharedMessage = hasGroupError ? errorText : helperText;
   const hasValue = Boolean(current.hours || current.minutes || current.seconds);
   // 오류는 aria-describedby 외에 상시 마운트된 라이브 리전으로도 미러링해야
   // 포커스가 다른 곳에 있을 때 나타나는 오류를 스크린리더가 놓치지 않는다.
   // 단, 오류 등장 직후 세그먼트로 포커스가 옮겨온 검증-포커스 흐름에서는
   // describedby가 낭독을 담당하므로 미러를 생략한다(중복 낭독 방지).
   const errorAnnouncement = useFieldErrorAnnouncement(
-    hasError ? errorText : null,
+    hasGroupError ? errorText : segmentErrorMessages,
     segmentRowRef,
   );
 
@@ -90,27 +94,15 @@ export const TimeInput = ({
         .replace(/\D/g, "")
         .slice(0, MAX_SEGMENT_LENGTH);
 
-      // 분/초는 0~59만 허용한다. 십의 자리는 0~5만 유효하므로 첫 자리가 6~9면
-      // 그 자체로 완성된 값(6~9초/분)으로 보고 다음 칸으로 넘기고, 두 자리 값이
-      // 59를 넘으면 59로 맞춘다. (에러 메시지 없이 입력 자체를 제한)
-      let next = digits;
-      let isComplete = digits.length === MAX_SEGMENT_LENGTH;
+      const isComplete =
+        digits.length === MAX_SEGMENT_LENGTH &&
+        (!CAPPED_SEGMENT_KEYS.has(key) || Number(digits) <= MINUTE_SECOND_MAX);
 
-      if (CAPPED_SEGMENT_KEYS.has(key)) {
-        const maxTensDigit = Math.floor(MINUTE_SECOND_MAX / 10); // 5
-        if (digits.length === 1 && Number(digits) > maxTensDigit) {
-          isComplete = true;
-        } else if (Number(digits) > MINUTE_SECOND_MAX) {
-          next = String(MINUTE_SECOND_MAX);
-          isComplete = true;
-        }
-      }
-
-      commit({ ...current, [key]: next });
+      commit({ ...current, [key]: digits });
 
       // 한 칸을 다 채우면 다음 칸으로 넘겨 연속 입력을 돕되, 다음 칸이 비어 있을 때만 넘긴다.
       // 생성 흐름(시→분→초)에서는 다음 칸이 늘 비어 있어 그대로 넘어가나,
-      // 6자리가 다 찬 수정 흐름에서는 다음 칸에 이미 값이 있어 포커스를 뺏지 않고 방금 고친 칸에 머문다.
+      // 다음 칸에 이미 값이 있으면 방금 고친 칸에 머문다.
       if (isComplete && index < SEGMENTS.length - 1) {
         const nextKey = SEGMENTS[index + 1].key;
         if (current[nextKey].length === 0) {
@@ -159,16 +151,16 @@ export const TimeInput = ({
     }
 
     event.preventDefault();
-    const firstIncompleteIndex = SEGMENTS.findIndex(
-      (segment) => current[segment.key].length < MAX_SEGMENT_LENGTH,
+    const firstEmptyIndex = SEGMENTS.findIndex(
+      (segment) => current[segment.key] === "",
     );
-    // 미완성 칸이 있으면(주로 생성 흐름) 다음 입력 위치인 첫 미완성 칸으로 이동한다.
+    // 빈 칸이 있으면 다음 입력 위치인 첫 빈 칸으로 이동한다.
     // 모든 칸이 다 찬 수정 흐름에서는 눌린 x좌표에 가장 가까운 칸으로 포커스해,
     // 마지막 칸으로만 튕기지 않고 고치려는 칸을 바로 편집할 수 있게 한다.
     const targetIndex =
-      firstIncompleteIndex === -1
+      firstEmptyIndex === -1
         ? getNearestSegmentIndex(event.clientX)
-        : firstIncompleteIndex;
+        : firstEmptyIndex;
     const target = segmentRefs.current[targetIndex];
     target?.focus();
     const end = target?.value.length ?? 0;
@@ -217,42 +209,51 @@ export const TimeInput = ({
           ref={segmentRowRef}
           role="group"
         >
-          {SEGMENTS.map((segment, index) => (
-            <Fragment key={segment.key}>
-              {index > 0 && <Separator aria-hidden="true">:</Separator>}
-              <Segment
-                // 메시지는 각 칸의 aria-describedby로만 연결한다. 그룹에도 함께
-                // 걸면 데스크톱 스크린리더가 그룹 진입 시와 칸 포커스 시 같은
-                // 메시지를 연속 두 번 낭독한다. 그룹의 aria-labelledby는 그룹
-                // 진입 시 라벨 컨텍스트 제공용으로만 남긴다(모바일 스크린리더는
-                // 그룹 속성을 input 포커스 시 낭독하지 않아 칸에 직접 연결).
-                aria-describedby={hasMessage ? messageId : undefined}
-                aria-invalid={hasError || undefined}
-                aria-label={`${label} ${segment.label}`}
-                inputMode="numeric"
-                maxLength={MAX_SEGMENT_LENGTH}
-                onChange={handleSegmentChange(index, segment.key)}
-                onFocus={handleSegmentFocus}
-                onKeyDown={handleSegmentKeyDown(index, segment.key)}
-                placeholder={segment.placeholder}
-                ref={(node) => {
-                  segmentRefs.current[index] = node;
-                }}
-                value={current[segment.key]}
-              />
-            </Fragment>
-          ))}
+          {SEGMENTS.map((segment, index) => {
+            const segmentError = segmentErrors?.[segment.key];
+            // 모바일에서도 칸에 포커스할 때 오류를 읽을 수 있게 직접 연결한다.
+            const descriptionId = segmentError ? `${messageId}-${segment.key}` : messageId;
+
+            return (
+              <Fragment key={segment.key}>
+                {index > 0 && <Separator aria-hidden="true">:</Separator>}
+                <Segment
+                  aria-describedby={segmentError || sharedMessage ? descriptionId : undefined}
+                  aria-invalid={hasGroupError || Boolean(segmentError) || undefined}
+                  aria-label={`${label} ${segment.label}`}
+                  inputMode="numeric"
+                  maxLength={MAX_SEGMENT_LENGTH}
+                  onChange={handleSegmentChange(index, segment.key)}
+                  onFocus={handleSegmentFocus}
+                  onKeyDown={handleSegmentKeyDown(index, segment.key)}
+                  placeholder={segment.placeholder}
+                  ref={(node) => {
+                    segmentRefs.current[index] = node;
+                  }}
+                  value={current[segment.key]}
+                />
+              </Fragment>
+            );
+          })}
         </SegmentRow>
       </FieldBox>
-      {hasMessage && (
+      {Boolean(sharedMessage) && (
         <Message
-          $error={hasError}
-          data-helper={!hasError || undefined}
+          $error={hasGroupError}
+          data-helper={!hasGroupError || undefined}
           id={messageId}
         >
-          {message}
+          {sharedMessage}
         </Message>
       )}
+      {SEGMENTS.map(({ key }) => {
+        const segmentError = segmentErrors?.[key];
+        return segmentError && (
+          <Message $error id={`${messageId}-${key}`} key={key}>
+            {segmentError}
+          </Message>
+        );
+      })}
       <HiddenText role="status">{errorAnnouncement}</HiddenText>
     </Root>
   );
@@ -298,7 +299,7 @@ const FieldBox = styled.div(({ theme }) => ({
   },
 
   // 세그먼트가 숨겨진 동안(pointerEvents: none)에는 탭이 FieldBox로 떨어져
-  // 첫 미완성 칸 리다이렉트(handleBoxPointerDown)가 동작하고, 보이는 동안에만
+  // 첫 빈 칸으로 포커스가 이동하고, 보이는 동안에만
   // 세그먼트 직접 탭이 브라우저 기본 포커스를 따른다.
   "& [data-segments]": {
     opacity: 0,
