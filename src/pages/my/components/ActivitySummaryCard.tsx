@@ -5,13 +5,17 @@ import styled from '@emotion/styled';
 import type { MyPageResponse } from '@/api/types';
 import { Button, Text } from '@/components';
 
+import { WeeklyActivity, type ActivityWeek } from './WeeklyActivity';
+
 type ActivitySummaryCardProps = {
   participation: MyPageResponse['participation'];
+  weeks?: (ActivityWeek | null)[];
   onViewActivity?: () => void;
 };
 
 export const ActivitySummaryCard = ({
   participation,
+  weeks,
   onViewActivity,
 }: ActivitySummaryCardProps): ReactElement => {
   const breakdown = [
@@ -51,8 +55,23 @@ export const ActivitySummaryCard = ({
           ))}
         </Breakdown>
       </Stats>
+      {weeks &&
+        (participation.totalCount === 0 ? (
+          <Invitation>
+            <Text font="body-l-sb" color="text.primary">
+              첫 번째 잔디를 심어보세요
+            </Text>
+            <Text font="body-s-m" color="text.secondary">
+              모임에 참여하면 매주 러닝 기록이 쌓여요.
+            </Text>
+          </Invitation>
+        ) : (
+          <WeeklyActivity weeks={weeks} />
+        ))}
       <ViewActivityButton fullWidth level="quaternary" onClick={onViewActivity}>
-        나의 활동 보기
+        {weeks && participation.totalCount === 0
+          ? '모임 둘러보기'
+          : '나의 활동 보기'}
       </ViewActivityButton>
     </Card>
   );
@@ -112,4 +131,15 @@ const BreakdownItem = styled.div(({ theme }) => ({
 
 const ViewActivityButton = styled(Button)(({ theme }) => ({
   height: theme.pxToRem(48),
+}));
+
+const Invitation = styled.div(({ theme }) => ({
+  width: '100%',
+  display: 'flex',
+  alignItems: 'center',
+  textAlign: 'center',
+  flexDirection: 'column',
+  gap: theme.spacing.s,
+  borderTop: '1px solid ' + theme.color.border.subtle,
+  paddingTop: theme.spacing['2xl'],
 }));
