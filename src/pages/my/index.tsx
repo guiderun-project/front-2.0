@@ -1,7 +1,7 @@
-import { useState, type ReactElement } from 'react';
+import { lazy, useState, type ReactElement } from 'react';
 
 import styled from '@emotion/styled';
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 
 import { ConfirmPopup, PageLayout, QueryBoundary, Text } from '@/components';
 import { useAuth } from '@/contexts';
@@ -10,11 +10,17 @@ import { APP_PATH } from '@/router/path';
 
 import { AccountMenu } from './components/AccountMenu';
 import { MY_RUNNING_EDIT_PATH } from './edit/constants';
+import { ActivityExperiment } from './components/ActivityExperiment';
 import { ActivitySummaryCard } from './components/ActivitySummaryCard';
 import { ProfileInfoSection } from './components/ProfileInfoSection';
 import { ProfileSummary } from './components/ProfileSummary';
 import { RunningInfoSection } from './components/RunningInfoSection';
 import { useMyPage } from './hooks/useMyPage';
+
+const ActivityPreview =
+  import.meta.env.DEV && import.meta.env.VITE_ENABLE_MSW === 'true'
+    ? lazy(() => import('./components/ActivityPreview'))
+    : null;
 
 const LOADING_MESSAGE = '마이페이지 정보를 불러오는 중이에요.';
 const ERROR_MESSAGE = '마이페이지 정보를 불러오지 못했어요.';
@@ -28,7 +34,10 @@ export const MyPage = (): ReactElement => {
         </Text>
       </Header>
 
-      <QueryBoundary errorMessage={ERROR_MESSAGE} loadingMessage={LOADING_MESSAGE}>
+      <QueryBoundary
+        errorMessage={ERROR_MESSAGE}
+        loadingMessage={LOADING_MESSAGE}
+      >
         <MyPageContent />
       </QueryBoundary>
     </PageLayout>
@@ -36,6 +45,8 @@ export const MyPage = (): ReactElement => {
 };
 
 const MyPageContent = (): ReactElement => {
+  const [params] = useSearchParams();
+  const preview = params.get('grass');
   const navigate = useNavigate();
   const { logout } = useAuth();
   const { data } = useMyPage();
@@ -64,10 +75,21 @@ const MyPageContent = (): ReactElement => {
       <ProfileSummary profile={data.profile} />
 
       <ActivitySection>
-        <ActivitySummaryCard
-          participation={data.participation}
-          onViewActivity={() => navigate(APP_PATH.MY_EVENTS)}
-        />
+        {ActivityPreview && preview ? (
+          <ActivityPreview key={preview} scenario={preview} />
+        ) : data.participation.weeklyActivities ? (
+          <ActivityExperiment
+            participation={data.participation}
+            weeklyActivities={data.participation.weeklyActivities}
+            onViewActivity={() => navigate(APP_PATH.MY_EVENTS)}
+            onViewEvents={() => navigate(APP_PATH.EVENTS)}
+          />
+        ) : (
+          <ActivitySummaryCard
+            participation={data.participation}
+            onViewActivity={() => navigate(APP_PATH.MY_EVENTS)}
+          />
+        )}
       </ActivitySection>
 
       <InfoSection>
