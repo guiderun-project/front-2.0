@@ -148,6 +148,16 @@ export const identifyUser = (user: IdentifiableUser) => {
   });
 };
 
+export const setPersonPropertiesOnce = (
+  properties: Record<string, unknown>,
+) => {
+  if (!isPostHogEnabled()) {
+    return;
+  }
+
+  posthog.setPersonProperties(undefined, properties);
+};
+
 // 등록한 super property 원장. posthog 의 persistence 가 비어 있는 두 시점에 다시 심는다.
 // 1) init 이전: PostHogProvider 는 init 을 effect 안에서 실행하는데 React 는 자식 effect 를
 //    먼저 돌리므로, 트리 안쪽 프로바이더가 마운트 시점에 등록한 속성은 init 보다 앞선다.

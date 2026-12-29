@@ -13,6 +13,7 @@
 | `gender` | `MALE`, `FEMALE` | 인구통계 분석 |
 | `recordDegree` | `A`~`E`, `P` | 러닝 그룹별 분석 |
 | `ageBand` | `under_20`, `20s`, `30s`, `40s`, `50_plus` | 연령대별 분석 |
+| `runningGrassSegment` | `heavy`, `light` | 러닝 잔디 A/B 테스트 비교. 마이페이지 첫 방문 시 최근 12주 출석 2회 이상이면 `heavy`로 한 번만 기록 |
 
 원본 생년월일, 이름, 전화번호, 자유 입력값은 PostHog person property로 보내지 않는다. `ageBand`는 클라이언트에서 생년월일을 변환한 값만 전송한다.
 
