@@ -5,17 +5,20 @@ import styled from '@emotion/styled';
 import type { MyPageResponse } from '@/api/types';
 import { Button, Text } from '@/components';
 
-import { WeeklyActivity, type ActivityWeek } from './WeeklyActivity';
+import type { ActivityWeek } from '../activityWeeks';
+import { WeeklyActivity } from './WeeklyActivity';
 
 type ActivitySummaryCardProps = {
   participation: MyPageResponse['participation'];
   weeks?: (ActivityWeek | null)[];
+  onSelectWeek?: (week: ActivityWeek) => void;
   onViewActivity?: () => void;
 };
 
 export const ActivitySummaryCard = ({
   participation,
   weeks,
+  onSelectWeek,
   onViewActivity,
 }: ActivitySummaryCardProps): ReactElement => {
   const breakdown = [
@@ -66,7 +69,7 @@ export const ActivitySummaryCard = ({
             </Text>
           </Invitation>
         ) : (
-          <WeeklyActivity weeks={weeks} />
+          <WeeklyActivity weeks={weeks} onSelectWeek={onSelectWeek} />
         ))}
       <ViewActivityButton fullWidth level="quaternary" onClick={onViewActivity}>
         {weeks && participation.totalCount === 0

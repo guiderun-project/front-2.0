@@ -34,13 +34,18 @@ import {
   requireAuthorization,
 } from '@/mocks/http';
 
+const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
+
 const toActivityEventItem = (event: MockEvent) => {
+  const date = new Date(event.schedule.date);
+  const weekday = WEEKDAY_LABELS[date.getUTCDay()];
+
   return {
     id: event.eventId,
     name: event.name,
     type: event.eventType,
-    date: event.schedule.date,
-    dateText: event.schedule.dateText,
+    date: event.schedule.date.replaceAll('-', '.'),
+    dateText: `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 (${weekday})`,
   };
 };
 
@@ -52,6 +57,30 @@ const createActivityEventsResponse = (events: MockEvent[], page: number) => {
     items: events.slice(startIndex, startIndex + size).map(toActivityEventItem),
     pagination: createZeroBasedPage(page, size, events.length),
   };
+};
+
+const DAY_MS = 86_400_000;
+
+const createWeeklyActivities = (events: MockEvent[]) => {
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const todayTime = Date.parse(today);
+  const daysFromMonday = (new Date(todayTime).getUTCDay() + 6) % 7;
+  const firstMonday = todayTime - (daysFromMonday + 51 * 7) * DAY_MS;
+
+  return Array.from({ length: 52 }, (_, index) => {
+    const start = firstMonday + index * 7 * DAY_MS;
+
+    return {
+      weekStartDate: new Date(start).toISOString().slice(0, 10),
+      count: events.filter(({ schedule }) => {
+        const time = Date.parse(schedule.date);
+
+        return time >= start && time < start + 7 * DAY_MS;
+      }).length,
+    };
+  });
 };
 
 const deduplicateEvents = (events: MockEvent[]) => {
@@ -112,11 +141,14 @@ export const userHandlers: HttpHandler[] = [
 
     const user = getCurrentUser();
     const myForms = mockDb.forms.filter(
-      (form) => form.userId === user.userId && form.status === 'APPLIED',
+      (form) =>
+        form.userId === user.userId &&
+        form.status === 'APPLIED' &&
+        form.attended,
     );
     const myEvents = myForms
       .map((form) => mockDb.events.find((event) => event.eventId === form.eventId))
-      .filter((event) => event && !event.deleted);
+      .filter((event): event is MockEvent => !!event && !event.deleted);
 
     return HttpResponse.json({
       profile: {
@@ -133,6 +165,7 @@ export const userHandlers: HttpHandler[] = [
         trainingCount: myEvents.filter(
           (event) => event?.eventType === EVENT_LIST_TYPE_FILTERS.TRAINING,
         ).length,
+        weeklyActivities: createWeeklyActivities(myEvents),
       },
       personalInfo: {
         birthDate: user.birthDate,
@@ -168,7 +201,25 @@ export const userHandlers: HttpHandler[] = [
       'relation',
       MY_ACTIVITY_EVENT_RELATION_FILTERS.TOTAL,
     ) as MyActivityEventsQuery['relation'];
+    const startDate = getSearchString(request, 'startDate');
+    const endDate = getSearchString(request, 'endDate');
+    const attendedOnly = getSearchString(request, 'attendedOnly') === 'true';
     const page = getSearchNumber(request, 'page', 0);
+
+    if (startDate && endDate && startDate > endDate) {
+      return badRequest('startDate must not be after endDate.');
+    }
+
+    const attendedEventIds = new Set(
+      mockDb.forms
+        .filter(
+          (form) =>
+            form.userId === user.userId &&
+            form.status === 'APPLIED' &&
+            form.attended,
+        )
+        .map((form) => form.eventId),
+    );
     const participatedEvents = mockDb.forms
       .filter((form) => form.userId === user.userId && form.status === 'APPLIED')
       .map((form) => findEvent(form.eventId))
@@ -188,7 +239,17 @@ export const userHandlers: HttpHandler[] = [
         (event) =>
           type === EVENT_LIST_TYPE_FILTERS.TOTAL || event.eventType === type,
       )
-      .sort((left, right) => right.schedule.date.localeCompare(left.schedule.date));
+      .filter(
+        (event) =>
+          (!startDate || event.schedule.date >= startDate) &&
+          (!endDate || event.schedule.date <= endDate) &&
+          (!attendedOnly || attendedEventIds.has(event.eventId)),
+      )
+      .sort(
+        (left, right) =>
+          right.schedule.date.localeCompare(left.schedule.date) ||
+          right.eventId - left.eventId,
+      );
 
     return HttpResponse.json(createActivityEventsResponse(events, page));
   }),

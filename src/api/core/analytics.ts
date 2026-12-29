@@ -55,6 +55,7 @@ export const ANALYTICS_EVENT = {
   RECAP_CTA_CLICKED: 'recap_cta_clicked',
   RECAP_CLOSED: 'recap_closed',
   RECAP_LOAD_FAILED: 'recap_load_failed',
+  RUNNING_GRASS_WEEK_CLICKED: 'running_grass_week_clicked',
 } as const;
 
 export type AnalyticsEventName =

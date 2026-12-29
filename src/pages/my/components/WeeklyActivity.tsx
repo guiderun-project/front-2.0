@@ -1,18 +1,21 @@
 import { useId, useState } from 'react';
 import styled from '@emotion/styled';
 import type { MyActivityEventsResponse } from '@/api/types';
-import { BottomSheet, Text } from '@/components';
+import { BottomSheet, QueryBoundary, Text } from '@/components';
 import { highContrastBoundary } from '@/styles/highContrastStyles';
 import { useContrastMode } from '@/styles/useContrastMode';
+import type { ActivityWeek } from '../activityWeeks';
 import { MyActivityEventCard } from '../events/components/MyActivityEventCard';
+import { useWeekEvents } from '../hooks/useWeekEvents';
 
-export type ActivityWeek = {
-  label: string;
-  events: MyActivityEventsResponse['items'];
-};
 const levels = ['0회', '1회', '2회', '3회 이상'];
 
-export function WeeklyActivity({ weeks }: { weeks: (ActivityWeek | null)[] }) {
+type WeeklyActivityProps = {
+  weeks: (ActivityWeek | null)[];
+  onSelectWeek?: (week: ActivityWeek) => void;
+};
+
+export function WeeklyActivity({ weeks, onSelectWeek }: WeeklyActivityProps) {
   const [week, select] = useState<ActivityWeek | null>(null);
   const { contrastMode } = useContrastMode();
   const hasBefore = weeks.includes(null);
@@ -27,13 +30,16 @@ export function WeeklyActivity({ weeks }: { weeks: (ActivityWeek | null)[] }) {
       <Grid>
         {weeks.map((item, index) => {
           if (!item) return <Dot key={index} aria-hidden />;
-          const count = item.events.length;
+          const { count } = item;
           return (
             <Cell
               type="button"
-              key={item.label}
+              key={item.startDate}
               aria-label={item.label + ', 참여 ' + count + '회'}
-              onClick={() => select(item)}
+              onClick={() => {
+                select(item);
+                onSelectWeek?.(item);
+              }}
             >
               <Tile data-level={Math.min(count, 3)}>
                 {contrastMode === 'high' ? count : null}
@@ -63,21 +69,48 @@ export function WeeklyActivity({ weeks }: { weeks: (ActivityWeek | null)[] }) {
         onClose={() => select(null)}
         heading={{ title: week?.label ?? '주간 활동' }}
       >
-        {week?.events.length ? (
-          <List>
-            {week.events.map((event) => (
-              <MyActivityEventCard key={event.id} event={event} />
-            ))}
-          </List>
-        ) : (
-          <Empty>
-            <Text font="body-m-m" color="text.secondary">
-              이 주에는 참여한 모임이 없어요.
-            </Text>
-          </Empty>
-        )}
+        {week && <WeekContent week={week} />}
       </BottomSheet>
     </Panel>
+  );
+}
+
+function WeekContent({ week }: { week: ActivityWeek }) {
+  if (week.count === 0) return <EventList events={[]} />;
+  if (week.events) return <EventList events={week.events} />;
+  return (
+    <QueryBoundary
+      key={week.startDate}
+      loadingMessage="참여한 모임을 불러오는 중이에요."
+      errorMessage="참여한 모임을 불러오지 못했어요."
+      completionMessage="참여한 모임을 불러왔어요."
+    >
+      <WeekEvents week={week} />
+    </QueryBoundary>
+  );
+}
+
+function WeekEvents({ week }: { week: ActivityWeek }) {
+  const { data } = useWeekEvents(week.startDate, week.endDate);
+  return <EventList events={data} />;
+}
+
+function EventList({ events }: { events: MyActivityEventsResponse['items'] }) {
+  if (events.length === 0) {
+    return (
+      <Empty>
+        <Text font="body-m-m" color="text.secondary">
+          이 주에는 참여한 모임이 없어요.
+        </Text>
+      </Empty>
+    );
+  }
+  return (
+    <List>
+      {events.map((event) => (
+        <MyActivityEventCard key={event.id} event={event} />
+      ))}
+    </List>
   );
 }
 

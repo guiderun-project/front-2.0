@@ -10,6 +10,7 @@ import { APP_PATH } from '@/router/path';
 
 import { AccountMenu } from './components/AccountMenu';
 import { MY_RUNNING_EDIT_PATH } from './edit/constants';
+import { ActivityExperiment } from './components/ActivityExperiment';
 import { ActivitySummaryCard } from './components/ActivitySummaryCard';
 import { ProfileInfoSection } from './components/ProfileInfoSection';
 import { ProfileSummary } from './components/ProfileSummary';
@@ -76,6 +77,13 @@ const MyPageContent = (): ReactElement => {
       <ActivitySection>
         {ActivityPreview && preview ? (
           <ActivityPreview key={preview} scenario={preview} />
+        ) : data.participation.weeklyActivities ? (
+          <ActivityExperiment
+            participation={data.participation}
+            weeklyActivities={data.participation.weeklyActivities}
+            onViewActivity={() => navigate(APP_PATH.MY_EVENTS)}
+            onViewEvents={() => navigate(APP_PATH.EVENTS)}
+          />
         ) : (
           <ActivitySummaryCard
             participation={data.participation}

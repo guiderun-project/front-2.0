@@ -30,6 +30,7 @@
 | `application_submitted` | 신규 신청 API 성공 | 모임 분류, `participantType` |
 | `application_updated` | 신청 수정 API 성공 | 모임 분류, `participantType` |
 | `application_canceled` | 신청 취소 API 성공 | 모임 분류 |
+| `running_grass_week_clicked` | 마이페이지 러닝 잔디에서 한 주를 선택 | `count` |
 
 검색어 원문과 모임 이름은 보내지 않는다. 검색 효과는 검색어 존재 여부, 길이, 결과 수와 결과 클릭으로 측정한다.
 
